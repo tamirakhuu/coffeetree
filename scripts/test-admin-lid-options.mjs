@@ -15,7 +15,9 @@ try {
   await page.addScriptTag({ content: `
     if (typeof crypto.randomUUID !== 'function') { let _uid = 0; crypto.randomUUID = () => 'test-uuid-' + (_uid++); }
     let productImages = [], saved = [];
-    const brandOptions = () => '<option value="1">Brand</option>';
+    let brands = [{ id: 1, name: 'Brand' }];
+    const brandNameDatalist = () => '';
+    async function resolveBrandId(name) { return name ? 1 : null; }
     const categoryOptions = () => '<option value="1">Category</option>';
     const subOptionsDatalist = () => '';
     const imagesSectionHtml = () => '';

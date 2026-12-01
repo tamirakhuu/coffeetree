@@ -183,7 +183,7 @@ export default function App() {
       const serverTotal = (subtotal || 0) + (deliveryFee || 0);
       try {
         const invoice = await createQpayInvoice({
-          orderNumber, description: `CUPPA захиалга ${orderNumber}`,
+          orderNumber, phone: form.phone, description: `CUPPA захиалга ${orderNumber}`,
         });
         setQpayInvoice(invoice);
         setOrderTotal(serverTotal);

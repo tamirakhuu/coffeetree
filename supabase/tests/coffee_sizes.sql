@@ -10,8 +10,8 @@ begin
   sizes := '{"size_1kg":{"price":100000,"stock":2},"size_250g":{"price":34000,"stock":5}}';
   insert into public.products(name, brand_id, category_id, coffee_sizes, warehouse_unit_stock)
     values ('Coffee size test', b, c, sizes, 99) returning id into p;
-  insert into public.products(name, category_id, unit_price, warehouse_unit_stock)
-    values ('Legacy test', c, 15000, 4) returning id into other_p;
+  insert into public.products(name, category_id, unit_price, warehouse_unit_stock, web_unit_stock)
+    values ('Legacy test', c, 15000, 4, 4) returning id into other_p;
 
   result := public.submit_order('Test', '00000000', null, 'individual', null, 'pickup',
     jsonb_build_array(jsonb_build_object('product_id',p,'option_type','size_1kg','qty',1),

@@ -48,13 +48,24 @@ serve(async (req) => {
     });
   }
   try {
-    const { orderNumber, registrationId, description, kind } = await req.json();
+    const { orderNumber, registrationId, phone, description, kind } = await req.json();
     const isTraining = kind === "training";
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
     let amount: number;
     let senderInvoiceNo: string;
+
+    // АЮУЛГҮЙ БАЙДАЛ: orderNumber/registrationId-г хөтчөөс итгэж авахгүй — тухайн
+    // захиалга/бүртгэлийн утасны дугаартай таарч байгаа эсэхийг шалгана. Эс бөгөөс
+    // захиалгын дугаарыг (зөвхөн 6 оронтой тоо) таасан хэн ч бусдын invoice-ийг
+    // дахин үүсгэж, жинхэнэ үйлчлүүлэгчийн төлбөр баталгаажуулалтыг эвдэж болно.
+    if (!phone) {
+      return new Response(JSON.stringify({ error: "phone заавал шаардлагатай." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (isTraining) {
       if (!registrationId) {
@@ -65,10 +76,10 @@ serve(async (req) => {
       }
       const { data: reg, error: regErr } = await admin
         .from("training_registrations")
-        .select("id")
+        .select("id, phone")
         .eq("id", registrationId)
         .single();
-      if (regErr || !reg) {
+      if (regErr || !reg || reg.phone !== String(phone).trim()) {
         return new Response(JSON.stringify({ error: "Бүртгэл олдсонгүй." }), {
           status: 404,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -85,10 +96,10 @@ serve(async (req) => {
       }
       const { data: order, error: orderErr } = await admin
         .from("orders")
-        .select("subtotal, delivery_fee")
+        .select("subtotal, delivery_fee, phone")
         .eq("order_number", orderNumber)
         .single();
-      if (orderErr || !order) {
+      if (orderErr || !order || order.phone !== String(phone).trim()) {
         return new Response(JSON.stringify({ error: "Захиалга олдсонгүй." }), {
           status: 404,
           headers: { ...corsHeaders, "Content-Type": "application/json" },

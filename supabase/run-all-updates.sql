@@ -9,6 +9,8 @@ on conflict (name) do nothing;
 
 alter table orders add column if not exists receipt_type text default 'individual';
 alter table orders add column if not exists register_number text;
+alter table orders add column if not exists payment_status text not null default 'unpaid';
+alter table orders add column if not exists qpay_invoice_id text;
 
 create table if not exists admins (
   email text primary key
@@ -37,8 +39,10 @@ create policy "admin insert subcategories" on subcategories for insert with chec
 create policy "admin delete subcategories" on subcategories for delete using (is_admin());
 
 drop policy if exists "admin insert brands" on brands;
+drop policy if exists "admin update brands" on brands;
 drop policy if exists "admin delete brands" on brands;
 create policy "admin insert brands" on brands for insert with check (is_admin());
+create policy "admin update brands" on brands for update using (is_admin());
 create policy "admin delete brands" on brands for delete using (is_admin());
 
 drop policy if exists "admin insert products" on products;
@@ -491,6 +495,11 @@ revoke all on function public.validate_powder_sizes() from public, anon, authent
     end if;
     if p_phone is null or length(trim(p_phone)) = 0 then
       raise exception 'Утасны дугаар оруулна уу.';
+    end if;
+    -- скриптээр хоосон/төлбөргүй захиалгаар бага нөөцтэй барааг тасралтгүй "түгжихээс"
+    -- сэргийлнэ: нэг утасны дугаарт зэрэг 5-аас олон төлбөргүй хүлээгдэж буй захиалга байж болохгүй
+    if (select count(*) from orders where phone = trim(p_phone) and status = 'pending' and payment_status = 'unpaid') >= 5 then
+      raise exception 'Танд төлбөр хийгдээгүй хүлээгдэж буй захиалга хэт олон байна. Өмнөх захиалгаа төлөх эсвэл 30 минут хүлээгээд дахин оролдоно уу.';
     end if;
 
     v_delivery_method := case when p_delivery_method = 'delivery' then 'delivery' else 'pickup' end;
@@ -1017,7 +1026,7 @@ begin
 
   select name, warehouse_unit_stock, warehouse_box_stock, unified_stock, box_per_box
     into v_product_name, v_warehouse_unit, v_warehouse_box, v_unified, v_per_box
-    from products where id = p_product_id;
+    from products where id = p_product_id for update;
   if v_product_name is null then
     raise exception 'Бараа олдсонгүй';
   end if;
@@ -1026,11 +1035,12 @@ begin
   if p_direction = 'to_store' or p_direction = 'writeoff' then
     if v_unified then
       v_need_unit := case when p_option_type = 'box' then p_qty * v_per_box else p_qty end;
-      if coalesce(v_warehouse_unit, 0) < v_need_unit then
+      update products set warehouse_unit_stock = warehouse_unit_stock - v_need_unit
+        where id = p_product_id and warehouse_unit_stock >= v_need_unit
+        returning warehouse_unit_stock into v_new_unit;
+      if not found then
         raise exception 'Агуулахын нөөцөөс их тоо хасах/татах гэж байна';
       end if;
-      update products set warehouse_unit_stock = warehouse_unit_stock - v_need_unit
-        where id = p_product_id returning warehouse_unit_stock into v_new_unit;
       update products set warehouse_box_stock = v_new_unit / v_per_box where id = p_product_id;
     else
       if p_option_type = 'box' then
@@ -1186,6 +1196,7 @@ declare
   v_per_box int;
   v_need_unit int;
   v_new_unit int;
+  v_new_web_unit int;
 begin
   if not is_admin() then
     raise exception 'Зөвхөн админ энэ үйлдлийг хийх эрхтэй';
@@ -1205,14 +1216,20 @@ begin
     v_unified := coalesce(v_unified, false) and coalesce(v_per_box, 0) > 0;
     if v_unified then
       v_need_unit := case when v_transfer.option_type = 'box' then v_transfer.qty * v_per_box else v_transfer.qty end;
-      update products set warehouse_unit_stock = coalesce(warehouse_unit_stock, 0) + v_need_unit
-        where id = v_transfer.product_id returning warehouse_unit_stock into v_new_unit;
-      update products set warehouse_box_stock = v_new_unit / v_per_box where id = v_transfer.product_id;
+      -- cancelled transfer: the stock never actually left, so restore both the warehouse's
+      -- own count and the website's sellable reserve by the same amount (warehouse_create_transfer
+      -- capped web stock down by up to this much when the transfer was first created)
+      update products set warehouse_unit_stock = coalesce(warehouse_unit_stock, 0) + v_need_unit,
+        web_unit_stock = coalesce(web_unit_stock, 0) + v_need_unit
+        where id = v_transfer.product_id returning warehouse_unit_stock, web_unit_stock into v_new_unit, v_new_web_unit;
+      update products set warehouse_box_stock = v_new_unit / v_per_box, web_box_stock = v_new_web_unit / v_per_box where id = v_transfer.product_id;
     else
       if v_transfer.option_type = 'box' then
-        update products set warehouse_box_stock = coalesce(warehouse_box_stock, 0) + v_transfer.qty where id = v_transfer.product_id;
+        update products set warehouse_box_stock = coalesce(warehouse_box_stock, 0) + v_transfer.qty,
+          web_box_stock = coalesce(web_box_stock, 0) + v_transfer.qty where id = v_transfer.product_id;
       else
-        update products set warehouse_unit_stock = coalesce(warehouse_unit_stock, 0) + v_transfer.qty where id = v_transfer.product_id;
+        update products set warehouse_unit_stock = coalesce(warehouse_unit_stock, 0) + v_transfer.qty,
+          web_unit_stock = coalesce(web_unit_stock, 0) + v_transfer.qty where id = v_transfer.product_id;
       end if;
     end if;
   end if;

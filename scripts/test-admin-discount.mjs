@@ -15,7 +15,9 @@ try {
   await page.addScriptTag({ content: `
     if (typeof crypto.randomUUID !== 'function') { let _uid = 0; crypto.randomUUID = () => 'test-uuid-' + (_uid++); }
     let productImages = [], saved = [];
-    const brandOptions = () => '<option value="1">Brand</option>';
+    let brands = [{ id: 1, name: "Jack's Coffee" }];
+    const brandNameDatalist = () => '';
+    async function resolveBrandId(name) { return name ? 1 : null; }
     const categoryOptions = () => '<option value="1">Category</option>';
     const subOptionsDatalist = () => '';
     const imagesSectionHtml = () => '';
@@ -102,7 +104,7 @@ try {
   await page.evaluate(() => { mount(); toggleCoffeeSizes(); });
   assert.equal(await page.locator('#pf-coffee-section').isVisible(), false);
   await page.evaluate(() => {
-    document.querySelector('#pf-brand option').textContent = "Jack's Coffee";
+    document.getElementById('pf-brand').value = "Jack's Coffee";
     document.querySelector('#pf-category option').textContent = '☕ Кофе';
     toggleCoffeeSizes();
   });
@@ -138,7 +140,7 @@ try {
   const conditions = await page.evaluate(async () => {
     const coffee_sizes = saved.at(-1).coffee_sizes;
     mount({ id: 10, coffee_sizes });
-    document.querySelector('#pf-brand option').textContent = "Jack's Coffee";
+    document.getElementById('pf-brand').value = "Jack's Coffee";
     document.querySelector('#pf-category option').textContent = 'Кофе';
     const filters = [];
     const query = {

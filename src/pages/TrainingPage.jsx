@@ -62,10 +62,10 @@ export default function TrainingPage({ setView }) {
     { icon: Phone, label: "Лавлах утасны дугаар", value: "91997525" },
   ];
 
-  const loadTrainingInvoice = async (registrationId) => {
+  const loadTrainingInvoice = async (registrationId, phone) => {
     setPayError('');
     try {
-      const invoice = await createQpayInvoice({ registrationId, kind: 'training', description: `CUPPA сургалт бүртгэл #${registrationId}` });
+      const invoice = await createQpayInvoice({ registrationId, phone, kind: 'training', description: `CUPPA сургалт бүртгэл #${registrationId}` });
       setPayment({ registrationId, invoice });
     } catch (error) {
       setPayError(error.message || 'Нэхэмжлэл үүсгэж чадсангүй. Дахин оролдоно уу.');
@@ -86,7 +86,7 @@ export default function TrainingPage({ setView }) {
       const registrationId = await registerTraining({ name: form.name, phone: form.phone, trainingDate: form.date, requestId: bookingRequest.current.requestId });
       setPayment({ registrationId, invoice: null });
       setPhase("payment");
-      await loadTrainingInvoice(registrationId);
+      await loadTrainingInvoice(registrationId, form.phone);
     } catch (err) {
       setStatus({ state: "error", message: err.message || "Бүртгэхэд алдаа гарлаа." });
     }
@@ -120,7 +120,7 @@ export default function TrainingPage({ setView }) {
         }}>
           <h1 style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 19, fontWeight: 700, color: T.ink, marginBottom: 10 }}>Сургалтын бүртгэл #{payment.registrationId}</h1>
           <p style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13.5, color: T.inkSoft, marginBottom: payError ? 16 : 0 }}>{payError || 'Төлбөрийн нэхэмжлэл үүсгэж байна…'}</p>
-          {payError && <button onClick={() => loadTrainingInvoice(payment.registrationId)} style={{
+          {payError && <button onClick={() => loadTrainingInvoice(payment.registrationId, form.phone)} style={{
             background: T.cherry, color: "#fff", border: "none", borderRadius: 999, padding: "11px 22px",
             fontFamily: "'Ubuntu', sans-serif", fontWeight: 600, fontSize: 13.5, cursor: "pointer",
           }}>Төлбөр дахин оролдох</button>}
@@ -219,7 +219,7 @@ export default function TrainingPage({ setView }) {
           <h1 style={{
             fontFamily: "'Ubuntu', sans-serif", fontSize: 36, fontWeight: 700, color: T.ink, marginBottom: 14,
             display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
-          }}>
+          }}>cu
             <GraduationCap size={30} color={T.cherry} /> Сургалт
           </h1>
           <p style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 15, color: T.inkSoft, lineHeight: 1.6 }}>

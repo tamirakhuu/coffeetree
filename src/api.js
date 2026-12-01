@@ -136,9 +136,9 @@ export async function lookupTrainingByPhone({ phone }) {
   return data || [];
 }
 
-export async function createQpayInvoice({ orderNumber, registrationId, description, kind }) {
+export async function createQpayInvoice({ orderNumber, registrationId, phone, description, kind }) {
   const { data, error } = await supabase.functions.invoke("qpay-create-invoice", {
-    body: { orderNumber, registrationId, description, kind },
+    body: { orderNumber, registrationId, phone, description, kind },
   });
   if (error) throw new Error(error.message || "QPay нэхэмжлэл үүсгэхэд алдаа гарлаа");
   if (data?.error) throw new Error(data.error);
