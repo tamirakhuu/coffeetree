@@ -10,6 +10,10 @@ import { sortHomeCategories } from "../utils/homeCategories.js";
 
 export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWish }) {
   const { categories, products } = useContext(DataContext);
+  const [expandedCat, setExpandedCat] = useState(null);
+  const catTrack = useRef(null);
+  const scrollCats = (dir) => catTrack.current?.scrollBy({ left: dir * 300, behavior: "smooth" });
+  const categoryList = sortHomeCategories(categories);
   const slides = products.filter(p => p.tag === "хямдралтай" && p.images?.length).slice(0, 6);
   const [index, setIndex] = useState(0);
   const [playing] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -64,13 +68,6 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
           </div>}
         </div>
       </section>}
-      <section className="home-section home-section-gray" id="home-categories" aria-labelledby="home-categories-title">
-        <div className="home-section-heading"><div><h2 id="home-categories-title">Барааны ангилал</h2></div></div>
-        <div className="home-category-grid">{sortHomeCategories(categories).map(c => {
-          const img = c.tileImage || products.find(p => p.categoryId === c.id && p.images?.length)?.images[0];
-          return <button key={c.id} className="home-category-card" onClick={() => setView({ name: "category", categoryId: c.id })}><div className="home-category-image">{img ? <img src={img} alt="" loading="lazy" /> : <CategoryIcon icon={c.icon} size={44} />}</div><span>{c.name}</span></button>;
-        })}</div>
-      </section>
       {collections.map(collection => {
         const items = products.filter(p => p.tag === collection.tag).sort((a, b) =>
           ((Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)) || Number(b.id) - Number(a.id));
@@ -80,6 +77,46 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
           {!items.length && <p className="home-empty">Одоогоор бүтээгдэхүүн нэмэгдээгүй байна.</p>}
         </section>;
       })}
+      <section className="home-section home-section-gray" id="home-categories" aria-labelledby="home-categories-title">
+        <div className="home-section-heading"><div><h2 id="home-categories-title">Барааны ангилал</h2></div></div>
+        <div className="home-category-carousel-wrap">
+          <div className="home-category-carousel" ref={catTrack}>
+            {categoryList.map(c => {
+              const img = c.tileImage || products.find(p => p.categoryId === c.id && p.images?.length)?.images[0];
+              const expanded = expandedCat === c.id;
+              const shrunk = expandedCat != null && !expanded;
+              const subs = (c.sub || []).slice(0, 5);
+              return (
+                <div key={c.id} className={`home-category-photo-card${expanded ? " expanded" : ""}${shrunk ? " shrunk" : ""}`}
+                  style={img ? { backgroundImage: `url(${img})` } : undefined}
+                  onMouseEnter={() => setExpandedCat(c.id)} onMouseLeave={() => setExpandedCat(null)}>
+                  {!img && <div className="home-category-photo-fallback"><CategoryIcon icon={c.icon} size={40} color="#fff" /></div>}
+                  {!expanded && <>
+                    <button className="home-category-photo-hit" onClick={() => setView({ name: "category", categoryId: c.id })} aria-label={c.name} />
+                    <div className="home-category-photo-title"><span>{c.name}</span></div>
+                  </>}
+                  {expanded && (
+                    <div className="home-category-expanded-content">
+                      <button className="home-category-photo-title-btn" onClick={() => setView({ name: "category", categoryId: c.id })}>{c.name}</button>
+                      {subs.length > 0 && <div className="home-category-sublist">
+                        {subs.map(s => (
+                          <button key={s} className="home-category-sub-row" onClick={() => setView({ name: "category", categoryId: c.id, sub: s })}>
+                            <span>{s}</span><ArrowRight size={13} />
+                          </button>
+                        ))}
+                      </div>}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div className="home-category-nav">
+            <button onClick={() => scrollCats(-1)} aria-label="Өмнөх ангилал"><ChevronLeft size={18} /></button>
+            <button onClick={() => scrollCats(1)} aria-label="Дараах ангилал"><ChevronRight size={18} /></button>
+          </div>
+        </div>
+      </section>
     </div></div>
   );
 }

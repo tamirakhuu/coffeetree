@@ -44,7 +44,7 @@ export default function Checkout({ cart, subtotal, onConfirm, onBack }) {
       </button>
       <h1 style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 28, fontWeight: 700, color: T.ink, marginBottom: 26 }}>Хүргэлтийн мэдээлэл</h1>
       <div className="cuppa-checkout-grid" style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 34, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 260 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 260, background: T.card, border: `1px solid ${T.line}`, borderRadius: 14, padding: 20 }}>
           <input placeholder="Хүлээн авагчийн нэр" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} style={inputStyle} />
           <div>
             <input placeholder="Утасны дугаар" inputMode="numeric" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, "").slice(0, 8) })} style={{ ...inputStyle, width: "100%" }} />
@@ -63,7 +63,7 @@ export default function Checkout({ cart, subtotal, onConfirm, onBack }) {
                   background: form.deliveryMethod === key ? T.cream : "transparent",
                   fontFamily: "'Ubuntu', sans-serif", fontSize: 13.5, fontWeight: 600, color: T.ink,
                 }}>{label}{key === "delivery" && (
-                  <span style={{ display: "block", fontSize: 11, fontWeight: 500, color: freeDelivery ? T.moss : T.inkSoft, marginTop: 2 }}>
+                  <span style={{ display: "block", fontSize: 11, fontWeight: 500, fontFamily: "'Nunito Sans', sans-serif", color: freeDelivery ? T.moss : T.inkSoft, marginTop: 2 }}>
                     {freeDelivery ? "500,000₮-с дээш худалдан авалтанд хүргэлт үнэгүй" : `+${money(DELIVERY_FEE)}`}
                   </span>
                 )}</button>
@@ -111,7 +111,7 @@ export default function Checkout({ cart, subtotal, onConfirm, onBack }) {
             return (
               <div key={item.productId + item.optionType + (item.note || "")} style={{ display: "flex", justifyContent: "space-between", fontFamily: "'Ubuntu', sans-serif", fontSize: 13, marginBottom: 8, color: T.ink }}>
                 <span>{product.name} · {(product.hasCoffeeSizes || product.hasPowderSizes) ? (product[item.optionType]?.label || 'Хэмжээг дахин сонгоно уу') : item.optionType === 'box' ? 'хайрцаг' : 'ширхэг'}{item.note ? ` · ${item.note}` : ""} × {item.qty}</span>
-                <span style={{ fontFamily: "'Ubuntu', sans-serif" }}>{money(computeLineTotal(product, item.optionType, item.qty))}</span>
+                <span style={{ fontFamily: "'Nunito Sans', sans-serif" }}>{money(computeLineTotal(product, item.optionType, item.qty))}</span>
               </div>
             );
           })}
@@ -119,29 +119,29 @@ export default function Checkout({ cart, subtotal, onConfirm, onBack }) {
             {pumpCount > 0 && <div>Syrup pump: {pumpCount} ширхэг үнэгүй (төрөл бүрд 1)</div>}
             <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "'Ubuntu', sans-serif", fontSize: 13, color: T.ink }}>
               <span>Барааны дүн</span>
-              <span style={{ fontFamily: "'Ubuntu', sans-serif" }}>{money(subtotal)}</span>
+              <span style={{ fontFamily: "'Nunito Sans', sans-serif" }}>{money(subtotal)}</span>
             </div>
             {deliveryFee > 0 && (
               <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "'Ubuntu', sans-serif", fontSize: 13, color: T.ink }}>
                 <span>Хүргэлтийн хураамж</span>
-                <span style={{ fontFamily: "'Ubuntu', sans-serif" }}>{money(deliveryFee)}</span>
+                <span style={{ fontFamily: "'Nunito Sans', sans-serif" }}>{money(deliveryFee)}</span>
               </div>
             )}
             <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, borderTop: `1px solid ${T.line}`, paddingTop: 8 }}>
               <span style={{ fontFamily: "'Ubuntu', sans-serif" }}>Нийт</span>
-              <span style={{ fontFamily: "'Ubuntu', sans-serif", color: T.cherry }}>{money(total)}</span>
+              <span style={{ fontFamily: "'Nunito Sans', sans-serif", color: T.cherry }}>{money(total)}</span>
             </div>
           </div>
           {!reviewing ? (
             <button disabled={!valid} onClick={handleConfirmClick} style={{
               width: "100%", marginTop: 16, background: valid ? T.cherry : T.line, color: "#fff", border: "none",
-              borderRadius: 999, padding: "12px", fontFamily: "'Ubuntu', sans-serif", fontWeight: 600, fontSize: 14,
+              borderRadius: 999, padding: "15px", fontFamily: "'Ubuntu', sans-serif", fontWeight: 700, fontSize: 15.5,
               cursor: valid ? "pointer" : "not-allowed",
             }}>Баталгаажуулах</button>
           ) : (
             <button disabled={submitting} onClick={handlePayClick} style={{
               width: "100%", marginTop: 16, background: T.cherry, color: "#fff", border: "none",
-              borderRadius: 999, padding: "12px", fontFamily: "'Ubuntu', sans-serif", fontWeight: 600, fontSize: 14,
+              borderRadius: 999, padding: "15px", fontFamily: "'Ubuntu', sans-serif", fontWeight: 700, fontSize: 15.5,
               cursor: submitting ? "not-allowed" : "pointer", opacity: submitting ? 0.7 : 1,
             }}>{submitting ? "Түр хүлээнэ үү..." : "Төлбөр төлөх"}</button>
           )}
