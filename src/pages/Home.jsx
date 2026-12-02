@@ -81,32 +81,33 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
         <div className="home-section-heading"><div><h2 id="home-categories-title">Барааны ангилал</h2></div></div>
         <div className="home-category-carousel-wrap">
           <div className="home-category-carousel" ref={catTrack}>
-            {categoryList.map(c => {
+            {categoryList.map((c, i) => {
               const img = c.tileImage || products.find(p => p.categoryId === c.id && p.images?.length)?.images[0];
               const expanded = expandedCat === c.id;
-              const shrunk = expandedCat != null && !expanded;
               const subs = (c.sub || []).slice(0, 5);
               return (
-                <div key={c.id} className={`home-category-photo-card${expanded ? " expanded" : ""}${shrunk ? " shrunk" : ""}`}
-                  style={img ? { backgroundImage: `url(${img})` } : undefined}
-                  onMouseEnter={() => setExpandedCat(c.id)} onMouseLeave={() => setExpandedCat(null)}>
-                  {!img && <div className="home-category-photo-fallback"><CategoryIcon icon={c.icon} size={40} color="#fff" /></div>}
-                  {!expanded && <>
-                    <button className="home-category-photo-hit" onClick={() => setView({ name: "category", categoryId: c.id })} aria-label={c.name} />
-                    <div className="home-category-photo-title"><span>{c.name}</span></div>
-                  </>}
-                  {expanded && (
-                    <div className="home-category-expanded-content">
-                      <button className="home-category-photo-title-btn" onClick={() => setView({ name: "category", categoryId: c.id })}>{c.name}</button>
-                      {subs.length > 0 && <div className="home-category-sublist">
-                        {subs.map(s => (
-                          <button key={s} className="home-category-sub-row" onClick={() => setView({ name: "category", categoryId: c.id, sub: s })}>
-                            <span>{s}</span><ArrowRight size={13} />
-                          </button>
-                        ))}
-                      </div>}
-                    </div>
-                  )}
+                <div key={c.id} className={`home-category-photo-card${i % 2 ? " row-bottom" : ""}`}>
+                  <div className={`home-category-photo-inner${expanded ? " expanded" : ""}`}
+                    style={img ? { backgroundImage: `url(${img})` } : undefined}
+                    onMouseEnter={() => setExpandedCat(c.id)} onMouseLeave={() => setExpandedCat(null)}>
+                    {!img && <div className="home-category-photo-fallback"><CategoryIcon icon={c.icon} size={40} color="#fff" /></div>}
+                    {!expanded && <>
+                      <button className="home-category-photo-hit" onClick={() => setExpandedCat(c.id)} aria-label={c.name} />
+                      <div className="home-category-photo-title"><span>{c.name}</span></div>
+                    </>}
+                    {expanded && (
+                      <div className="home-category-expanded-content">
+                        <button className="home-category-photo-title-btn" onClick={() => setView({ name: "category", categoryId: c.id })}>{c.name}</button>
+                        {subs.length > 0 && <div className="home-category-sublist">
+                          {subs.map(s => (
+                            <button key={s} className="home-category-sub-row" onClick={() => setView({ name: "category", categoryId: c.id, sub: s })}>
+                              <span>{s}</span><ArrowRight size={13} />
+                            </button>
+                          ))}
+                        </div>}
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })}
