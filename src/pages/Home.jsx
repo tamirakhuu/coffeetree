@@ -81,12 +81,12 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
         <div className="home-section-heading"><div><h2 id="home-categories-title">Барааны ангилал</h2></div></div>
         <div className="home-category-carousel-wrap">
           <div className="home-category-carousel" ref={catTrack}>
-            {categoryList.map((c, i) => {
+            {categoryList.map(c => {
               const img = c.tileImage || products.find(p => p.categoryId === c.id && p.images?.length)?.images[0];
               const expanded = expandedCat === c.id;
-              const subs = (c.sub || []).slice(0, 5);
+              const subs = (c.sub || []).slice(0, 4);
               return (
-                <div key={c.id} className={`home-category-photo-card${i % 2 ? " row-bottom" : ""}`}>
+                <div key={c.id} className="home-category-photo-card">
                   <div className={`home-category-photo-inner${expanded ? " expanded" : ""}`}
                     style={img ? { backgroundImage: `url(${img})` } : undefined}
                     onMouseEnter={() => setExpandedCat(c.id)} onMouseLeave={() => setExpandedCat(null)}>
