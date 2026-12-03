@@ -97,7 +97,7 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
                     </>}
                     {expanded && (
                       <div className="home-category-expanded-content">
-                        <button className="home-category-photo-title-btn" onClick={() => setView({ name: "category", categoryId: c.id })}>{c.name}</button>
+                        <button className="home-category-photo-title-btn" onClick={() => setView({ name: "category", categoryId: c.id })}>Бүгд</button>
                         {subs.length > 0 && <div className="home-category-sublist">
                           {subs.map(s => (
                             <button key={s} className="home-category-sub-row" onClick={() => setView({ name: "category", categoryId: c.id, sub: s })}>
