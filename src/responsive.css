@@ -24,7 +24,7 @@ html {
   display: none !important;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (orientation: landscape) and (max-height: 500px) {
   .footer-order-tracking { display: none; }
   main, footer {
     zoom: 1.08;
@@ -180,7 +180,7 @@ html {
   transition: transform 0.1s ease;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (orientation: landscape) and (max-height: 500px) {
   input, textarea, select {
     font-size: 16px !important;
   }
