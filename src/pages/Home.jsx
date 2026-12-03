@@ -11,7 +11,6 @@ import { sortHomeCategories } from "../utils/homeCategories.js";
 export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWish }) {
   const { categories, products } = useContext(DataContext);
   const [expandedCat, setExpandedCat] = useState(null);
-  const [canHover] = useState(() => window.matchMedia("(hover: hover)").matches);
   const catTrack = useRef(null);
   const scrollCats = (dir) => catTrack.current?.scrollBy({ left: dir * 300, behavior: "smooth" });
   const categoryList = sortHomeCategories(categories);
@@ -90,13 +89,10 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
                 <div key={c.id} className={`home-category-photo-card${expanded ? " expanded" : ""}`}>
                   <div className={`home-category-photo-inner${expanded ? " expanded" : ""}`}
                     style={img ? { backgroundImage: `url(${img})` } : undefined}
-                    onMouseEnter={canHover ? () => setExpandedCat(c.id) : undefined}
-                    onMouseLeave={canHover ? () => setExpandedCat(null) : undefined}>
+                    onMouseEnter={() => setExpandedCat(c.id)} onMouseLeave={() => setExpandedCat(null)}>
                     {!img && <div className="home-category-photo-fallback"><CategoryIcon icon={c.icon} size={40} color="#fff" /></div>}
                     {!expanded && <>
-                      <button className="home-category-photo-hit"
-                        onClick={() => canHover ? setExpandedCat(c.id) : setView({ name: "category", categoryId: c.id })}
-                        aria-label={c.name} />
+                      <button className="home-category-photo-hit" onClick={() => setExpandedCat(c.id)} aria-label={c.name} />
                       <div className="home-category-photo-title"><span>{c.name}</span></div>
                     </>}
                     {expanded && (
