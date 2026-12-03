@@ -229,7 +229,7 @@ export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd
                     {(product.hasCoffeeSizes || product.hasPowderSizes) ? product[t].label : t === "unit" ? "Ширхэгээр" : "Хайрцгаар"}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}>
-                    <span style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 14, fontWeight: 600, color: T.cherry }}>{money(product[t].price)}</span>
+                    <span style={{ fontFamily: "'Nunito Sans', sans-serif", fontSize: 14, fontWeight: 600, color: T.cherry }}>{money(product[t].price)}</span>
                     {discountPercent(product[t]) != null && (
                       <span style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12, color: T.inkSoft, textDecoration: "line-through" }}>{money(product[t].originalPrice)}</span>
                     )}
@@ -271,7 +271,7 @@ export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd
                   padding: "13px 20px", fontFamily: "'Ubuntu', sans-serif", fontWeight: 600, fontSize: 14.5,
                   cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
                 }}>
-                  <ShoppingBag size={16} /> Сагслах {money(computeLineTotal(product, optionType, qty))}
+                  <ShoppingBag size={16} /> Сагслах <span style={{ fontFamily: "'Nunito Sans', sans-serif" }}>{money(computeLineTotal(product, optionType, qty))}</span>
                 </button>
               </>
             )}
