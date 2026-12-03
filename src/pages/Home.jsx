@@ -84,9 +84,9 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
             {categoryList.map(c => {
               const img = c.tileImage || products.find(p => p.categoryId === c.id && p.images?.length)?.images[0];
               const expanded = expandedCat === c.id;
-              const subs = (c.sub || []).slice(0, 4);
+              const subs = (c.sub || []).slice(0, 5);
               return (
-                <div key={c.id} className="home-category-photo-card">
+                <div key={c.id} className={`home-category-photo-card${expanded ? " expanded" : ""}`}>
                   <div className={`home-category-photo-inner${expanded ? " expanded" : ""}`}
                     style={img ? { backgroundImage: `url(${img})` } : undefined}
                     onMouseEnter={() => setExpandedCat(c.id)} onMouseLeave={() => setExpandedCat(null)}>
