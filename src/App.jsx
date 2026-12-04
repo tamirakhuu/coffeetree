@@ -98,10 +98,14 @@ export default function App() {
     const refreshVisible = () => { if (!document.hidden) loadData(true); };
     document.addEventListener("visibilitychange", refreshVisible);
     window.addEventListener("online", refreshVisible);
+    // Screen lock / display sleep does not always flip document.hidden, so visibilitychange
+    // can miss long idle periods (e.g. overnight). Poll periodically as a fallback.
+    const poll = setInterval(refreshVisible, 5 * 60 * 1000);
     return () => {
       ++loadVersion.current;
       document.removeEventListener("visibilitychange", refreshVisible);
       window.removeEventListener("online", refreshVisible);
+      clearInterval(poll);
       supabase.removeChannel(channel);
     };
   }, []);
