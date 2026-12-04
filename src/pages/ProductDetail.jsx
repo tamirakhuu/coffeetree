@@ -137,11 +137,11 @@ export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd
   const productBaseName = stripSizeSuffix(product.name).toLowerCase();
   const sameNameOtherBrands = productBaseName ? products.filter((p) =>
     p.brandId !== product.brandId && stripSizeSuffix(p.name).toLowerCase() === productBaseName) : [];
-  const sameBrandSimilar = products.filter((p) =>
-    p.id !== product.id && p.brandId === product.brandId &&
+  const sameCategorySimilar = products.filter((p) =>
+    p.id !== product.id &&
     p.categoryId === product.categoryId && p.sub === product.sub);
   const similarProducts = prioritizeTaggedProducts([...new Map(
-    [...sameNameOtherBrands, ...sameBrandSimilar].map((p) => [p.id, p])
+    [...sameNameOtherBrands, ...sameCategorySimilar].map((p) => [p.id, p])
   ).values()]).slice(0, 8);
   const selectedBrew = grindForm === "ground" ? BREW_METHODS.find((m) => m.key === brewMethod) : null;
   const grindNote = isCoffee ? (grindForm === "ground" ? (selectedBrew ? `Бутласан · ${selectedBrew.name}` : "Бутласан") : "Үрээр") : undefined;
