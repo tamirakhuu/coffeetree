@@ -1,6 +1,8 @@
 node_modules
 server/node_modules
 dist
+.env
+.env.*
 server/cuppa.json
 .DS_Store
 supabase/.temp

@@ -558,6 +558,7 @@ tr:hover td{background:rgba(255,255,255,.4)}
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js" integrity="sha384-dHP9fwqd9BAiDh9uJ0p10khgbbcFMh34bVEiCnJ1Ah/AT2T2k4t572VEo3WXzxXp" crossorigin="anonymous"></script>
 <script>
 const SUPABASE_URL = "https://vbgqgwfcklkfecvocsyt.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZiZ3Fnd2Zja2xrZmVjdm9jc3l0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExODUyMDIsImV4cCI6MjA5Njc2MTIwMn0.kmFSbs2nDXCRbzaAck-yI5NN9rH2FL5r84bp8cCY3Ac";
@@ -593,11 +594,26 @@ async function uploadAdminImage(path, file) {
   const { data: isAdmin, error: roleError } = await sb.rpc('is_admin');
   if (roleError) return { error: { message: 'Админ эрхийг шалгаж чадсангүй. Холболтоо шалгаад дахин оролдоно уу.' } };
   if (!isAdmin) return { error: { message: 'Энэ бүртгэлд админ эрх байхгүй байна.' } };
-  const result = await sb.storage.from(IMAGE_BUCKET).upload(path, file, { contentType: file.type });
+  const result = await sb.storage.from(IMAGE_BUCKET).upload(path, file, { contentType: file.type, cacheControl: '31536000' });
   if (result.error && /row.level security|policy/i.test(result.error.message)) {
     return { error: { message: 'Storage зураг оруулах эрхийг хориглолоо. Supabase дээр шинэчилсэн run-all-updates.sql-ийг бүтнээр ажиллуулна уу.' } };
   }
   return result;
+}
+
+async function compressForUpload(file, maxDim) {
+  if (!file.type || !file.type.startsWith('image/') || file.type === 'image/svg+xml') {
+    return { file, ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
+  }
+  try {
+    const compressed = await imageCompression(file, {
+      maxWidthOrHeight: maxDim, maxSizeMB: 0.3, fileType: 'image/webp', initialQuality: 0.8, useWebWorker: true,
+    });
+    return { file: compressed, ext: 'webp' };
+  } catch (e) {
+    console.warn('Зураг шахахад алдаа гарлаа, эх зургийг upload хийнэ:', e);
+    return { file, ext: (file.name.split('.').pop() || 'jpg').toLowerCase() };
+  }
 }
 const MAX_PRODUCT_IMAGES = 3;
 let productImages = [];
@@ -1525,9 +1541,9 @@ async function saveProduct(id) {
     const images = [];
     for (const img of productImages) {
       if (img.file) {
-        const ext = (img.file.name.split('.').pop() || 'jpg').toLowerCase();
+        const { file: outFile, ext } = await compressForUpload(img.file, 1000);
         const path = `products/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-        const { error: upErr } = await uploadAdminImage(path, img.file);
+        const { error: upErr } = await uploadAdminImage(path, outFile);
         if (upErr) { toast('Зураг upload хийхэд алдаа гарлаа: ' + upErr.message, 'err'); return; }
         const { data: pub } = sb.storage.from(IMAGE_BUCKET).getPublicUrl(path);
         images.push(pub.publicUrl);
@@ -1716,9 +1732,9 @@ async function saveCategory(id) {
     }
     let tileImage;
     if (categoryTileImageFile) {
-      const ext = (categoryTileImageFile.name.split('.').pop() || 'jpg').toLowerCase();
+      const { file: outFile, ext } = await compressForUpload(categoryTileImageFile, 500);
       const path = `category-tiles/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error: upErr } = await uploadAdminImage(path, categoryTileImageFile);
+      const { error: upErr } = await uploadAdminImage(path, outFile);
       if (upErr) { toast('Зураг upload хийхэд алдаа гарлаа: ' + upErr.message, 'err'); return; }
       const { data: pub } = sb.storage.from(IMAGE_BUCKET).getPublicUrl(path);
       tileImage = pub.publicUrl;

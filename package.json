@@ -20,6 +20,7 @@
     "@electric-sql/pglite": "^0.6.0",
     "@vitejs/plugin-react": "^4.2.1",
     "playwright": "^1.62.1",
+    "sharp": "^0.35.6",
     "vite": "^5.2.0"
   }
 }
