@@ -330,7 +330,7 @@ export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd
                 {suggestions.map((s) => (
                   <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     {s.images && s.images.length ? (
-                      <img src={s.images[0]} alt={s.name} style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover", flexShrink: 0, background: T.card }} />
+                      <img src={s.images[0]} alt={s.name} loading="lazy" width={44} height={44} style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover", flexShrink: 0, background: T.card }} />
                     ) : (
                       <div style={{ width: 44, height: 44, borderRadius: 8, flexShrink: 0, background: `linear-gradient(155deg, ${s.color}, ${T.ink})` }} />
                     )}

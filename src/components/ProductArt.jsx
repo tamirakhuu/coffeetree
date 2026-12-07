@@ -17,9 +17,10 @@ export function ProductArt({ product, height = 190 }) {
   const hasImage = product.images && product.images.length > 0;
   const hoverImage = hasImage && product.images.length > 1 ? product.images[1] : null;
   const [hovered, setHovered] = useState(false);
+  const [everHovered, setEverHovered] = useState(false);
   return (
     <div
-      onMouseEnter={() => setHovered(true)}
+      onMouseEnter={() => { setHovered(true); setEverHovered(true); }}
       onMouseLeave={() => setHovered(false)}
       style={{
         height, borderRadius: "14px 14px 4px 4px", position: "relative", overflow: "hidden",
@@ -27,8 +28,8 @@ export function ProductArt({ product, height = 190 }) {
       }}>
       {hasImage ? (
         <>
-          <img src={product.images[0]} alt={product.name} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
-          {hoverImage && (
+          <img src={product.images[0]} alt={product.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+          {hoverImage && everHovered && (
             <img src={hoverImage} alt="" style={{
               position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", background: T.card,
               opacity: hovered ? 1 : 0, transition: "opacity .25s ease",

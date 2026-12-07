@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import "./CategoryPage.css";
 import { T, subBtn } from "../theme.js";
 import { DataContext } from "../context/DataContext.jsx";
-import { ProductCard } from "../components/ProductCard.jsx";
+import { ProductGrid } from "../components/ProductGrid.jsx";
 import { PageHeaderRow } from "../components/PageHeaderRow.jsx";
 import { CollapsibleSection } from "../components/CollapsibleSection.jsx";
 import { displayPrice, groupProductsByBrand, prioritizeTaggedProducts } from "../utils/products.js";
@@ -69,13 +69,8 @@ export default function CategoryPage({ categoryId, brandFilter, setBrandFilter, 
             <option value="price_desc">Үнэ ихээс бага</option>
           </select>
         </div>
-        <div className="cuppa-product-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 20 }}>
-          {items.map((p) => (
-            <ProductCard key={p.id} product={p} onOpen={onOpen} onQuickAdd={onQuickAdd}
-              isWished={wishlist.includes(p.id)} onToggleWish={onToggleWish} />
-          ))}
-          {items.length === 0 && <div style={{ color: T.inkSoft, fontFamily: "'Ubuntu', sans-serif" }}>Тохирох бараа олдсонгүй.</div>}
-        </div>
+        <ProductGrid items={items} onOpen={onOpen} onQuickAdd={onQuickAdd} wishlist={wishlist} onToggleWish={onToggleWish}
+          emptyMessage="Тохирох бараа олдсонгүй." resetKey={`${categoryId}-${subFilter}-${brandFilter.join(",")}-${sortBy}`} />
       </div>
     </div>
   );

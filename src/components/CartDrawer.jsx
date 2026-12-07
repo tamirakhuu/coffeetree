@@ -35,7 +35,7 @@ export function CartDrawer({ open, onClose, cart, updateQty, removeItem, subtota
             return (
               <div key={item.productId + item.optionType + (item.note || "")} style={{ display: "flex", gap: 12, padding: "14px 0", borderBottom: `1px solid ${T.line}` }}>
                 {product.images && product.images.length ? (
-                  <img src={product.images[0]} alt={product.name} style={{ width: 56, height: 56, borderRadius: 8, objectFit: "cover", flexShrink: 0, background: T.card }} />
+                  <img src={product.images[0]} alt={product.name} loading="lazy" width={56} height={56} style={{ width: 56, height: 56, borderRadius: 8, objectFit: "cover", flexShrink: 0, background: T.card }} />
                 ) : (
                   <div style={{ width: 56, height: 56, borderRadius: 8, background: `linear-gradient(155deg, ${product.color}, ${T.ink})`, flexShrink: 0 }} />
                 )}
