@@ -587,18 +587,22 @@ let categories = [], subcategories = [], brands = [], products = [], orders = []
 let trainingSessions = [], trainingScheduleError = '';
 let knownPaidOrders = new Set();
 
-const IMAGE_BUCKET = 'product-images';
+const IMAGE_BASE = 'https://cuppa-images.cuppa-store.workers.dev';
 async function uploadAdminImage(path, file) {
   const { data, error: authError } = await sb.auth.getUser();
   if (authError || !data.user) return { error: { message: 'Нэвтрэлт дууссан байна. Дахин нэвтэрч зураг оруулна уу.' } };
   const { data: isAdmin, error: roleError } = await sb.rpc('is_admin');
   if (roleError) return { error: { message: 'Админ эрхийг шалгаж чадсангүй. Холболтоо шалгаад дахин оролдоно уу.' } };
   if (!isAdmin) return { error: { message: 'Энэ бүртгэлд админ эрх байхгүй байна.' } };
-  const result = await sb.storage.from(IMAGE_BUCKET).upload(path, file, { contentType: file.type, cacheControl: '31536000' });
-  if (result.error && /row.level security|policy/i.test(result.error.message)) {
-    return { error: { message: 'Storage зураг оруулах эрхийг хориглолоо. Supabase дээр шинэчилсэн run-all-updates.sql-ийг бүтнээр ажиллуулна уу.' } };
+  const { data: auth } = await sb.auth.getSession();
+  const url = IMAGE_BASE + '/' + path.split('/').map(encodeURIComponent).join('/');
+  try {
+    const res = await fetch(url, { method: 'PUT', headers: { Authorization: 'Bearer ' + auth.session.access_token, 'Content-Type': file.type }, body: file });
+    if (!res.ok) return { error: { message: res.status === 413 ? 'Зураг 5MB-аас том байна.' : res.status === 415 ? 'Зөвхөн зураг файл оруулна уу.' : 'Зургийн сервер алдаа буцаалаа (' + res.status + ').' } };
+  } catch (e) {
+    return { error: { message: 'Зургийн серверт холбогдож чадсангүй. Дахин оролдоно уу.' } };
   }
-  return result;
+  return { url };
 }
 
 async function compressForUpload(file, maxDim) {
@@ -1543,10 +1547,9 @@ async function saveProduct(id) {
       if (img.file) {
         const { file: outFile, ext } = await compressForUpload(img.file, 1000);
         const path = `products/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-        const { error: upErr } = await uploadAdminImage(path, outFile);
+        const { error: upErr, url } = await uploadAdminImage(path, outFile);
         if (upErr) { toast('Зураг upload хийхэд алдаа гарлаа: ' + upErr.message, 'err'); return; }
-        const { data: pub } = sb.storage.from(IMAGE_BUCKET).getPublicUrl(path);
-        images.push(pub.publicUrl);
+        images.push(url);
       } else {
         images.push(img.url);
       }
@@ -1725,19 +1728,17 @@ async function saveCategory(id) {
     if (categoryIconFile) {
       const ext = (categoryIconFile.name.split('.').pop() || 'svg').toLowerCase();
       const path = `categories/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error: upErr } = await uploadAdminImage(path, categoryIconFile);
+      const { error: upErr, url } = await uploadAdminImage(path, categoryIconFile);
       if (upErr) { toast('Зураг upload хийхэд алдаа гарлаа: ' + upErr.message, 'err'); return; }
-      const { data: pub } = sb.storage.from(IMAGE_BUCKET).getPublicUrl(path);
-      icon = pub.publicUrl;
+      icon = url;
     }
     let tileImage;
     if (categoryTileImageFile) {
       const { file: outFile, ext } = await compressForUpload(categoryTileImageFile, 500);
       const path = `category-tiles/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error: upErr } = await uploadAdminImage(path, outFile);
+      const { error: upErr, url } = await uploadAdminImage(path, outFile);
       if (upErr) { toast('Зураг upload хийхэд алдаа гарлаа: ' + upErr.message, 'err'); return; }
-      const { data: pub } = sb.storage.from(IMAGE_BUCKET).getPublicUrl(path);
-      tileImage = pub.publicUrl;
+      tileImage = url;
     } else if (categoryTileImageRemoved) {
       tileImage = null;
     }
