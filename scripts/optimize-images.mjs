@@ -1,6 +1,7 @@
-// One-off cleanup: shrink existing oversized PNGs in Supabase Storage to WebP.
+// One-off cleanup: shrink existing PNGs in Supabase Storage to WebP.
 // Usage: node scripts/optimize-images.mjs --dry-run
 //        node scripts/optimize-images.mjs
+//        node scripts/optimize-images.mjs --all   (process every PNG, not just >300KB ones)
 //
 // Requires SUPABASE_URL and SERVICE_ROLE_KEY in the environment or a .env file
 // (never commit the service role key).
@@ -17,8 +18,9 @@ if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
 }
 
 const dryRun = process.argv.includes("--dry-run");
+const all = process.argv.includes("--all");
 const BUCKET = "product-images";
-const MIN_SIZE = 300 * 1024; // 300 KB
+const MIN_SIZE = all ? 0 : 300 * 1024; // 300 KB, unless --all
 const FOLDERS = [
   { path: "products", maxWidth: 1000 },
   { path: "category-tiles", maxWidth: 500 },
@@ -48,7 +50,7 @@ for (const { path: folder, maxWidth } of FOLDERS) {
   const files = (await listAll(folder)).filter((f) =>
     /\.png$/i.test(f.name) && (f.metadata?.size || 0) > MIN_SIZE);
 
-  console.log(`\n=== ${folder} (${files.length} PNG >300KB) ===`);
+  console.log(`\n=== ${folder} (${files.length} PNG${all ? "" : " >300KB"}) ===`);
 
   for (const file of files) {
     const srcPath = `${folder}/${file.name}`;
