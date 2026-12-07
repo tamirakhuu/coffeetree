@@ -105,8 +105,10 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(base);
   await page.locator('.home-hero h1').waitFor();
-  assert.equal(await page.locator('.home-category-card').count(), 14);
-  assert.equal(await page.locator('.home-category-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), 6);
+  assert.equal(await page.locator('.home-category-photo-card').count(), 14);
+  assert.equal(await page.locator('.home-category-carousel').evaluate(el => getComputedStyle(el).display), 'flex');
+  const desktopCardWidth = await page.locator('.home-category-photo-card').first().evaluate(el => el.getBoundingClientRect().width);
+  assert.ok(desktopCardWidth > 200, `expected desktop category card width >200px, got ${desktopCardWidth}`);
   await page.getByRole('button', { name: 'Дараах бараа', exact: true }).click();
   assert.equal(await page.locator('.home-hero h1').innerText(), 'CUPPA Coffee');
   await page.getByRole('button', { name: 'Өмнөх бараа', exact: true }).click();
@@ -118,7 +120,8 @@ try {
   await page.screenshot({ path: resolve(tmpdir(), 'cuppa-home-desktop.png'), fullPage: true });
   for (const width of [820, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    assert.equal(await page.locator('.home-category-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), width > 720 ? 4 : 2);
+    const cardWidth = await page.locator('.home-category-photo-card').first().evaluate(el => el.getBoundingClientRect().width);
+    assert.ok(width > 720 ? cardWidth > 200 : cardWidth < 200, `unexpected category card width ${cardWidth} at viewport ${width}`);
     assert.ok(await page.locator('.home-page').evaluate(el => el.scrollWidth <= el.clientWidth + 1), `Home overflow at ${width}px`);
     if (width === 390) await page.screenshot({ path: resolve(tmpdir(), 'cuppa-home-mobile.png'), fullPage: true });
   }
@@ -130,11 +133,12 @@ try {
   await page.locator('.cuppa-product-size').waitFor();
   assert.equal(await page.locator('.cuppa-product-size').innerText(), 'Хэмжээ: 750 мл');
   await page.goBack();
-  await page.locator('.home-category-card').first().click();
+  await page.locator('.home-category-photo-card').first().hover();
+  await page.getByRole('button', { name: 'Бүгд', exact: true }).click();
   await page.waitForURL('**/category/1');
   await page.goBack();
   assert.deepEqual(errors, []);
-  console.log('PASS homepage slides, 6/4/2-column layouts, mobile overflow and navigation');
+  console.log('PASS homepage slides, category carousel widths, mobile overflow and navigation');
   const coffeeSizes = {
     size_1kg: { price: 100000, stock: 2 },
     size_250g: { price: 34000, stock: 5 },
