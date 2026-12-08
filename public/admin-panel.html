@@ -1236,7 +1236,7 @@ function productFormHtml(p) {
     <div class="form-section">
       <label id="pf-powder-label"><input type="checkbox" id="pf-powder-enable" ${p.powder_sizes ? 'checked disabled' : ''} onchange="toggleCoffeeSizes()"> Хэмжээ / өнгө нэмэх</label>
       <div id="pf-powder-fields" style="display:${p.powder_sizes ? '' : 'none'}">
-        <p class="form-hint">Хэмжээний нэр, үнэ, нөөцийг оруулна уу. Бөөний тоо болон үнийг шаардлагатай бол бөглөнө. Өнгөөр зарах бол нэрэнд Ногоон, Хар, Бор, Цагаан гэж бичээд зургуудаа энэ дарааллаар оруулна.</p>
+        <p class="form-hint">Хэмжээний нэр, үнэ, нөөцийг оруулна уу. Бөөний тоо болон үнийг шаардлагатай бол бөглөнө. Өнгөөр зарах бол нэрэнд Ногоон, Бор, Цагаан, Хар гэж эхлүүлэн бичээд зургуудаа энэ дарааллаар оруулна.</p>
         <div id="pf-size-rows">${Object.entries(p.powder_sizes || { ['variant_' + crypto.randomUUID().replaceAll('-','')]: {} }).map(([key,value]) => sizeRowHtml(key,value,!!p.powder_sizes)).join('')}</div>
         <button type="button" class="btn btn-outline" onclick="addSizeRow()">+ Мөр нэмэх</button>
       </div>

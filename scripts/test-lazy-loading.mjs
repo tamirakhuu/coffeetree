@@ -221,13 +221,13 @@ try {
   console.log('PASS non-cup product: Сагслах adds directly with no tag prompt');
 
   const color = (label, stock) => ({ label, price: 15000, stock, bulk_qty: null, bulk_price: null });
-  const colorCup = { ...product, category_id: 99, subcategory: 'Шаазан аяга', images: ['/cuppa-logo.png?green', '/cuppa-logo.png?black', '/cuppa-logo.png?brown', '/cuppa-logo.png?white'],
-    powder_sizes: { variant_a: color('Цагаан', 4), variant_b: color('Бор', 3), variant_c: color('Хар', 0), variant_d: color('Ногоон', 5) } };
+  const colorCup = { ...product, category_id: 99, subcategory: 'Шаазан аяга', images: ['/cuppa-logo.png?green', '/cuppa-logo.png?brown', '/cuppa-logo.png?white', '/cuppa-logo.png?black'],
+    powder_sizes: { variant_a: color('Цагаан', 4), variant_b: color('Бор', 3), variant_c: color('Хар 60гр', 0), variant_d: color('Ногоон', 5) } };
   await page.route('**/rest/v1/products?*', route => route.fulfill({ json: [colorCup] }));
   await page.evaluate(() => localStorage.setItem('cuppa:cart:guest', '[]'));
   await page.goto(base + '/product/1');
   await page.getByText('Өнгө сонгох', { exact: true }).waitFor();
-  assert.deepEqual(await page.getByRole('button', { name: /^(Ногоон|Хар|Бор|Цагаан)/ }).evaluateAll(els => els.map(el => el.innerText.split(String.fromCharCode(10))[0].toLowerCase())), ['ногоон', 'хар', 'бор', 'цагаан']);
+  assert.deepEqual(await page.getByRole('button', { name: /^(Ногоон|Хар|Бор|Цагаан)/ }).evaluateAll(els => els.map(el => el.innerText.split(String.fromCharCode(10))[0].toLowerCase())), ['ногоон', 'бор', 'цагаан', 'хар 60гр']);
   const mainImage = page.locator('.cuppa-detail-grid img').first();
   await page.getByRole('button', { name: /^Хар/ }).click();
   assert.match(await mainImage.getAttribute('src'), /black/);
