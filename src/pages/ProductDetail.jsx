@@ -217,7 +217,7 @@ export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd
           {(availableTypes.length > 1 || product.hasPowderSizes) && (
           <div style={{ marginBottom: 22 }}>
             <div style={sideLabel}>{hasColorOptions(product) ? 'Өнгө сонгох' : (product.hasCoffeeSizes || product.hasPowderSizes) ? 'Хэмжээ сонгох' : 'Савлагаа сонгох'}</div>
-            <div style={{ display: "flex", gap: 10 }}>
+            <div style={availableTypes.length > 3 ? { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 } : { display: "flex", gap: 10 }}>
               {availableTypes.map((t, i) => (
                 <button key={t} onClick={() => { setOptionType(t); setQty(1); if (hasColorOptions(product) && images?.[i]) setActiveImg(i); }} style={{
                   flex: 1, textAlign: "center", padding: "14px 16px", borderRadius: 10, cursor: "pointer",

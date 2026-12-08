@@ -228,6 +228,15 @@ try {
   await page.goto(base + '/product/1');
   await page.getByText('Өнгө сонгох', { exact: true }).waitFor();
   assert.deepEqual(await page.getByRole('button', { name: /^(Ногоон|Хар|Бор|Цагаан)/ }).evaluateAll(els => els.map(el => el.innerText.split(String.fromCharCode(10))[0].toLowerCase())), ['ногоон', 'бор', 'цагаан', 'хар 60гр']);
+  for (const label of Object.values(colorCup.powder_sizes)) if (!label.label.includes(' ')) label.label += ' 330гр';
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.reload();
+    await page.getByText('Өнгө сонгох', { exact: true }).waitFor();
+    // layout widths, not getBoundingClientRect: the page-enter animation scales rects
+    const used = await page.locator('.cuppa-detail-info').evaluate(el => Math.max(el.offsetWidth, el.scrollWidth));
+    assert.ok(used <= width - 40, `colour buttons overflow at ${width}px: ${used}`);
+  }
   const mainImage = page.locator('.cuppa-detail-grid img').first();
   await page.getByRole('button', { name: /^Хар/ }).click();
   assert.match(await mainImage.getAttribute('src'), /black/);
@@ -237,7 +246,7 @@ try {
   await page.getByRole('button', { name: /Сагслах/ }).click();
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('cuppa:cart:guest')).map(i => i.optionType)), ['variant_b']);
   await page.goto(base + '/checkout');
-  assert.match(await page.locator('main').innerText(), /Test Coffee · Бор/);
+  assert.match(await page.locator('main').innerText(), /Test Coffee · Бор 330гр/);
   assert.deepEqual(errors, []);
   console.log('PASS colour cup: fixed colour order, photo follows colour, per-colour stock and cart label');
 
