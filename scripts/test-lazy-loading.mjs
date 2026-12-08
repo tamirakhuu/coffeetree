@@ -60,6 +60,8 @@ try {
     await new Promise(r => setTimeout(r, 700));
     await route.continue();
   });
+  await page.goto(base + '/no-such-page');
+  await page.getByText('Таны хайсан хуудас олдсонгүй.').waitFor();
   await page.goto(base + '/product/1');
   await page.locator('main h1').waitFor();
   await page.locator('header button').filter({ has: page.locator('svg.lucide-heart') }).click();

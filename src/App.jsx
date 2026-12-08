@@ -271,6 +271,14 @@ export default function App() {
     body = <DiscountsPage onOpen={openProduct} onQuickAdd={quickAdd} wishlist={wishlist} onToggleWish={toggleWish} setView={setView} />;
   } else if (view.name === "order-status") {
     body = <OrderTrackingPage setView={setView} />;
+  } else {
+    body = (
+      <div style={{ textAlign: "center", padding: "80px 20px", color: T.ink }}>
+        <h1 style={{ fontSize: 48, margin: 0 }}>404</h1>
+        <p>Таны хайсан хуудас олдсонгүй.</p>
+        <button onClick={() => setView({ name: "home" })} style={{ ...primaryBtn, marginTop: 16 }}>Нүүр хуудас руу буцах</button>
+      </div>
+    );
   }
 
   return (

@@ -22,7 +22,8 @@ export function viewFromLocation(pathname, search) {
   if (pathname === "/search") return { name: "search", query: params.get("q") || "" };
   if (pathname === "/payment") return { name: "payment" };
   if (pathname === "/confirmation") return { name: "confirmation" };
-  return { name: "home" };
+  if (pathname === "/" || pathname === "/index.html") return { name: "home" };
+  return { name: "not-found" };
 }
 
 export function pathForView(view, brands = []) {

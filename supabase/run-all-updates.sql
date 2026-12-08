@@ -1381,3 +1381,86 @@ select
   to_regprocedure('public.register_scheduled_training(text,text,date,uuid)')::text as registration_function,
   has_table_privilege('authenticated', 'public.training_sessions', 'INSERT,UPDATE') as admin_table_access,
   (select changed_products from public.stock_topup_runs where operation='approved-even-topup-2026-10-06') as stock_topup_products;
+
+-- ── Хугацаа дууссан бүртгэл, хүсэлтийн хязгаар, индекс ──────────────
+
+-- Төлөөгүй сургалтын бүртгэлийг 30 минутын дараа 'expired' болгож суудлыг сулална (устгахгүй).
+create or replace function public.sync_training_seat() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not old.schedule_reserved then return new; end if;
+  if new.payment_status = 'expired' and old.payment_status is distinct from 'expired' then
+    update public.training_sessions set remaining_seats = remaining_seats + 1 where training_date = old.training_date;
+  elsif old.payment_status = 'expired' and new.payment_status is distinct from 'expired' then
+    -- хугацаа дууссаны дараа төлбөр орвол суудлыг буцааж авна
+    -- shortcut: суудал дүүрсэн бол нэгээр хэтэрч болно; жинхэнэ QPay холбоход нэхэмжлэлд хугацаа тавина
+    update public.training_sessions set remaining_seats = greatest(remaining_seats - 1, 0) where training_date = old.training_date;
+  end if;
+  return new;
+end $$;
+drop trigger if exists sync_training_seat on public.training_registrations;
+create trigger sync_training_seat after update of payment_status on public.training_registrations
+for each row execute function public.sync_training_seat();
+
+-- expired бүртгэлийн суудал аль хэдийн суларсан тул устгахад дахин нэмэхгүй
+drop trigger if exists restore_training_seat on public.training_registrations;
+create trigger restore_training_seat after delete on public.training_registrations
+for each row when (old.payment_status is distinct from 'expired') execute function public.restore_training_seat();
+
+create or replace function public.expire_stale_trainings() returns void
+language sql security definer set search_path = public as $$
+  update public.training_registrations set payment_status = 'expired'
+  where payment_status = 'pending' and schedule_reserved and created_at < now() - interval '30 minutes';
+$$;
+revoke all on function public.expire_stale_trainings(), public.sync_training_seat() from public, anon, authenticated;
+
+-- Нэг IP-ээс цагт хийх захиалга, бүртгэлийн хязгаар.
+create table if not exists public.rate_events (
+  ip text not null,
+  action text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists rate_events_lookup on public.rate_events(ip, action, created_at);
+alter table public.rate_events enable row level security;
+revoke all on public.rate_events from public, anon, authenticated;
+
+create or replace function public.limit_by_ip() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  -- Cloudflare-ийн тавьдаг header: хөтчөөс хуурамчаар өгөх боломжгүй
+  v_ip text := nullif(current_setting('request.headers', true), '')::json->>'cf-connecting-ip';
+begin
+  if v_ip is null then return new; end if; -- SQL Editor, дотоод ажиллагаа
+  perform pg_advisory_xact_lock(hashtextextended(v_ip || TG_TABLE_NAME, 0));
+  delete from public.rate_events where created_at < now() - interval '1 day';
+  if (select count(*) from public.rate_events
+      where ip = v_ip and action = TG_TABLE_NAME and created_at > now() - interval '1 hour') >= TG_ARGV[0]::int then
+    raise exception 'Хэт олон хүсэлт илгээлээ. Нэг цагийн дараа дахин оролдоно уу.';
+  end if;
+  insert into public.rate_events(ip, action) values (v_ip, TG_TABLE_NAME);
+  return new;
+end $$;
+revoke all on function public.limit_by_ip() from public, anon, authenticated;
+-- гар утасны оператор олон хэрэглэгчид нэг IP өгдөг тул хязгаарыг өгөөмөр тавив
+drop trigger if exists limit_orders_by_ip on public.orders;
+create trigger limit_orders_by_ip before insert on public.orders
+for each row execute function public.limit_by_ip('20');
+drop trigger if exists limit_trainings_by_ip on public.training_registrations;
+create trigger limit_trainings_by_ip before insert on public.training_registrations
+for each row execute function public.limit_by_ip('10');
+
+create index if not exists orders_phone on public.orders(phone);
+create index if not exists orders_unpaid_pending on public.orders(created_at) where payment_status = 'unpaid' and status = 'pending';
+create index if not exists order_items_order_number on public.order_items(order_number);
+create index if not exists training_registrations_phone on public.training_registrations(phone);
+
+-- 5 минут тутам хугацаа дууссан захиалга, бүртгэлийг цэвэрлэнэ (хэн ч сайт руу ороогүй байсан ч)
+do $$ begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron;
+    perform cron.schedule('expire-stale', '*/5 * * * *',
+      'select public.expire_stale_orders(); select public.expire_stale_trainings();');
+  else
+    raise warning 'pg_cron байхгүй: хугацаа дууссан бүртгэл автоматаар цуцлагдахгүй';
+  end if;
+end $$;

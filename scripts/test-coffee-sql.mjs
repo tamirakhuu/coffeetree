@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import { testExpiryAndRateLimit } from './test-expiry-ratelimit.mjs';
 import { testTrainingSQL } from './test-training-sql.mjs';
 import { testPowderSQL } from './test-powder-sql.mjs';
 import { testStoreRequests } from './test-store-requests.mjs';
@@ -70,6 +71,7 @@ try {
   assert.equal((await db.query("select has_function_privilege('anon', 'restore_stock(bigint,text,int)', 'execute') as allowed")).rows[0].allowed, false);
   await db.exec(await readFile('supabase/tests/coffee_sizes.sql', 'utf8'));
   await testTrainingSQL(db);
+  await testExpiryAndRateLimit(db);
   await testPowderSQL(db);
   await testStoreRequests(db);
   await db.exec('begin');

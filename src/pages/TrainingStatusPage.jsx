@@ -4,11 +4,12 @@ import { T, inputStyle } from "../theme.js";
 import { BackButton } from "../components/BackButton.jsx";
 import { formatMnDate } from "../utils/format.js";
 
-const TRAINING_PAYMENT_LABELS = { paid: "Төлсөн", pending: "Хүлээгдэж байна" };
+const TRAINING_PAYMENT_LABELS = { paid: "Төлсөн", pending: "Хүлээгдэж байна", expired: "Хугацаа дууссан" };
 
 const TRAINING_PAYMENT_COLORS = {
   paid: { bg: "#DFEED6", color: "#2E5C2E" },
   pending: { bg: "#F3E6C9", color: "#8A6A1E" },
+  expired: { bg: "#E8E4DF", color: "#6B6259" },
 };
 
 function TrainingPaymentBadge({ status }) {
