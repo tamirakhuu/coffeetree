@@ -220,6 +220,27 @@ try {
   assert.deepEqual(errors, []);
   console.log('PASS non-cup product: Сагслах adds directly with no tag prompt');
 
+  const color = (label, stock) => ({ label, price: 15000, stock, bulk_qty: null, bulk_price: null });
+  const colorCup = { ...product, category_id: 99, subcategory: 'Шаазан аяга', images: ['/cuppa-logo.png?green', '/cuppa-logo.png?black', '/cuppa-logo.png?brown', '/cuppa-logo.png?white'],
+    powder_sizes: { variant_a: color('Цагаан', 4), variant_b: color('Бор', 3), variant_c: color('Хар', 0), variant_d: color('Ногоон', 5) } };
+  await page.route('**/rest/v1/products?*', route => route.fulfill({ json: [colorCup] }));
+  await page.evaluate(() => localStorage.setItem('cuppa:cart:guest', '[]'));
+  await page.goto(base + '/product/1');
+  await page.getByText('Өнгө сонгох', { exact: true }).waitFor();
+  assert.deepEqual(await page.getByRole('button', { name: /^(Ногоон|Хар|Бор|Цагаан)/ }).evaluateAll(els => els.map(el => el.innerText.split(String.fromCharCode(10))[0].toLowerCase())), ['ногоон', 'хар', 'бор', 'цагаан']);
+  const mainImage = page.locator('.cuppa-detail-grid img').first();
+  await page.getByRole('button', { name: /^Хар/ }).click();
+  assert.match(await mainImage.getAttribute('src'), /black/);
+  await page.getByText('Бараа дууссан байна', { exact: true }).waitFor();
+  await page.getByRole('button', { name: /^Бор/ }).click();
+  assert.match(await mainImage.getAttribute('src'), /brown/);
+  await page.getByRole('button', { name: /Сагслах/ }).click();
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('cuppa:cart:guest')).map(i => i.optionType)), ['variant_b']);
+  await page.goto(base + '/checkout');
+  assert.match(await page.locator('main').innerText(), /Test Coffee · Бор/);
+  assert.deepEqual(errors, []);
+  console.log('PASS colour cup: fixed colour order, photo follows colour, per-colour stock and cart label');
+
   const trainingDays = [
     { training_date: '2099-06-06', remaining_seats: 0 },
     { training_date: '2099-06-07', remaining_seats: 3 },

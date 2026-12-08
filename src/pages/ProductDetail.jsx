@@ -9,7 +9,7 @@ import { DataContext } from "../context/DataContext.jsx";
 import { ProductArt } from "../components/ProductArt.jsx";
 import { ProductCard } from "../components/ProductCard.jsx";
 import { BackButton } from "../components/BackButton.jsx";
-import { availableOptionTypes, displayPrice, hasFreeSyrupPump, lidChoicesFor } from "../utils/products.js";
+import { availableOptionTypes, displayPrice, hasColorOptions, hasFreeSyrupPump, lidChoicesFor } from "../utils/products.js";
 
 const detailImgArrowStyle = {
   position: "absolute", top: "50%", transform: "translateY(-50%)", width: 34, height: 34, borderRadius: "50%",
@@ -216,10 +216,10 @@ export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd
 
           {(availableTypes.length > 1 || product.hasPowderSizes) && (
           <div style={{ marginBottom: 22 }}>
-            <div style={sideLabel}>{(product.hasCoffeeSizes || product.hasPowderSizes) ? 'Хэмжээ сонгох' : 'Савлагаа сонгох'}</div>
+            <div style={sideLabel}>{hasColorOptions(product) ? 'Өнгө сонгох' : (product.hasCoffeeSizes || product.hasPowderSizes) ? 'Хэмжээ сонгох' : 'Савлагаа сонгох'}</div>
             <div style={{ display: "flex", gap: 10 }}>
-              {availableTypes.map((t) => (
-                <button key={t} onClick={() => { setOptionType(t); setQty(1); }} style={{
+              {availableTypes.map((t, i) => (
+                <button key={t} onClick={() => { setOptionType(t); setQty(1); if (hasColorOptions(product) && images?.[i]) setActiveImg(i); }} style={{
                   flex: 1, textAlign: "center", padding: "14px 16px", borderRadius: 10, cursor: "pointer",
                   border: `1.5px solid ${optionType === t ? T.ink : T.line}`,
                   background: optionType === t ? T.paper : "transparent",

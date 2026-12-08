@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { compareProductNames, COFFEE_SIZES, POWDER_SIZES, availableOptionTypes } from "./utils/products.js";
+import { compareProductNames, COFFEE_SIZES, POWDER_SIZES, availableOptionTypes, colorRank } from "./utils/products.js";
 
 export const DELIVERY_FEE = 15000;
 export const FREE_DELIVERY_THRESHOLD = 500000;
@@ -22,7 +22,7 @@ export function revertExpiredDiscount(p) {
 export function shapeProduct(r) {
   return revertExpiredDiscount({
     hasPowderSizes: !!r.powder_sizes,
-    sizeKeys: Object.keys(r.powder_sizes || {}),
+    sizeKeys: Object.keys(r.powder_sizes || {}).sort((a, b) => colorRank(r.powder_sizes[a].label) - colorRank(r.powder_sizes[b].label)),
     ...Object.fromEntries(Object.entries(r.powder_sizes || {}).map(([key, value]) => [key, {
       label: value.label || POWDER_SIZES[key], price: Number(r.powder_sizes[key].price), stock: Number(r.powder_sizes[key].stock),
       bulkQty: Number(r.powder_sizes[key].bulk_qty), bulkUnitPrice: Number(r.powder_sizes[key].bulk_price),

@@ -2,6 +2,11 @@
 
 export const COFFEE_SIZES = { size_1kg: '1кг', size_250g: '250гр' };
 export const POWDER_SIZES = { powder_l: 'L', powder_m: 'M', powder_s: 'S' };
+// Colour variants reuse powder_sizes; this order is also the order of the product's photos.
+const CUP_COLORS = ['ногоон', 'хар', 'бор', 'цагаан'];
+export const colorRank = (label) => CUP_COLORS.indexOf((label || '').trim().toLowerCase());
+export const hasColorOptions = (product) =>
+  !!product.hasPowderSizes && product.sizeKeys.every((key) => colorRank(product[key].label) >= 0);
 export const LID_OPTIONS_BY_SUB = {
   "Халуун ундааны аяга": ["Хар", "Цагаан"],
   "Хүйтэн ундааны аяга": ["Хавтгай", "Бөмбгөр"],

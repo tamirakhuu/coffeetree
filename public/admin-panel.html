@@ -1234,11 +1234,11 @@ function productFormHtml(p) {
       </div>
     </div>
     <div class="form-section">
-      <label id="pf-powder-label"><input type="checkbox" id="pf-powder-enable" ${p.powder_sizes ? 'checked disabled' : ''} onchange="toggleCoffeeSizes()"> Хэмжээ нэмэх</label>
+      <label id="pf-powder-label"><input type="checkbox" id="pf-powder-enable" ${p.powder_sizes ? 'checked disabled' : ''} onchange="toggleCoffeeSizes()"> Хэмжээ / өнгө нэмэх</label>
       <div id="pf-powder-fields" style="display:${p.powder_sizes ? '' : 'none'}">
-        <p class="form-hint">Хэмжээний нэр, үнэ, нөөцийг оруулна уу. Бөөний тоо болон үнийг шаардлагатай бол бөглөнө.</p>
+        <p class="form-hint">Хэмжээний нэр, үнэ, нөөцийг оруулна уу. Бөөний тоо болон үнийг шаардлагатай бол бөглөнө. Өнгөөр зарах бол нэрэнд Ногоон, Хар, Бор, Цагаан гэж бичээд зургуудаа энэ дарааллаар оруулна.</p>
         <div id="pf-size-rows">${Object.entries(p.powder_sizes || { ['variant_' + crypto.randomUUID().replaceAll('-','')]: {} }).map(([key,value]) => sizeRowHtml(key,value,!!p.powder_sizes)).join('')}</div>
-        <button type="button" class="btn btn-outline" onclick="addSizeRow()">+ Хэмжээ нэмэх</button>
+        <button type="button" class="btn btn-outline" onclick="addSizeRow()">+ Мөр нэмэх</button>
       </div>
     </div>
     <div id="pf-legacy-pricing" style="display:${p.coffee_sizes || p.powder_sizes ? 'none' : ''}">
@@ -1306,7 +1306,7 @@ function sizeRowHtml(key, value = {}, saved = false) {
   const label = value.label || ({powder_l:'L',powder_m:'M',powder_s:'S'})[key] || '';
   return `<div class="form-section size-row" data-size-key="${key}">
     <div class="form-grid form-grid-2">
-      <div class="fg"><label>Хэмжээний нэр</label><input id="pf-${key}-label" maxlength="80" placeholder="Жишээ: L, 500мл, 1кг" value="${escapeHtml(label)}"></div>
+      <div class="fg"><label>Хэмжээ / өнгөний нэр</label><input id="pf-${key}-label" maxlength="80" placeholder="Жишээ: L, 500мл, 1кг" value="${escapeHtml(label)}"></div>
       ${[['price','Үнэ (₮)'],['stock','Нөөц (ш)'],['bulk_qty','Бөөний тоо (заавал биш)'],['bulk_price','Бөөний нэгж үнэ (заавал биш)']].map(([field,title]) => `<div class="fg"><label>${title}</label><input type="number" min="${field==='stock'?0:1}" step="1" id="pf-${key}-${field}" value="${value[field] ?? (field==='stock'?0:'')}"></div>`).join('')}
     </div>${saved ? '' : '<button type="button" class="btn btn-danger btn-sm" onclick="this.closest(\'.size-row\').remove()">Хасах</button>'}
   </div>`;
