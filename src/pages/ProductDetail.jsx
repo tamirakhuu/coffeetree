@@ -121,6 +121,7 @@ export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd
     .some(name => name?.trim().toLowerCase() === "бусад");
   const isCoffee = productCategory?.name === "Кофе" && product.sub !== "Капсул";
   const lidChoices = lidChoicesFor(product);
+  const unitWord = productCategory?.name === "Нэг удаагийн хэрэгсэл" ? "боодол" : "ширхэг";
   const bulkPrice = product.hasPowderSizes ? option.bulkUnitPrice : getBulkUnitPrice(product);
   const bulkBoxQty = bulkPrice > 0 ? (product.hasPowderSizes ? option.bulkQty : product.bulkQty) : undefined;
   const pumpName = productCategory && PUMP_SUGGESTIONS[productCategory.name];
@@ -242,14 +243,14 @@ export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd
           )}
 
           <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12.5, color: T.inkSoft, marginBottom: bulkBoxQty ? 6 : 20 }}>
-            Нөөцөд: <b style={{ color: T.ink }}>{option.stock}</b> {optionType === "box" ? "хайрцаг" : "ширхэг"} байна.
-            {optionType === "box" && <>  1 хайрцагт <b style={{ color: T.ink }}>{product.box.perBox}</b> ширхэг</>}
+            Нөөцөд: <b style={{ color: T.ink }}>{option.stock}</b> {optionType === "box" ? "хайрцаг" : unitWord} байна.
+            {optionType === "box" && <>  1 хайрцагт <b style={{ color: T.ink }}>{product.box.perBox}</b> {unitWord}</>}
           </div>
           {(optionType === "unit" || product.hasPowderSizes) && bulkBoxQty && (
             <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12.5, color: T.moss, marginBottom: 20 }}>
               {qty >= bulkBoxQty
-                ? ` ${bulkBoxQty}+ ширхэгт бөөний үнээр тооцогдож байна`
-                : `${bulkBoxQty} болон түүнээс дээш ширхэг авбал нэгийн үнэ нь ${money(bulkPrice)}`}
+                ? ` ${bulkBoxQty}+ ${unitWord} авсан тул бөөний үнээр тооцогдож байна`
+                : `${bulkBoxQty} болон түүнээс дээш ${unitWord} авбал нэгийн үнэ нь ${money(bulkPrice)}`}
             </div>
           )}
 

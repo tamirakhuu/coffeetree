@@ -250,6 +250,14 @@ try {
   assert.deepEqual(errors, []);
   console.log('PASS colour cup: fixed colour order, photo follows colour, per-colour stock and cart label');
 
+  await page.route('**/rest/v1/products?*', route => route.fulfill({ json: [{ ...product, category_id: 8, subcategory: 'Хүйтэн ундааны аяга', web_unit_stock: 300, bulk_qty: 10, bulk_unit_price: 4000 }] }));
+  await page.goto(base + '/product/1');
+  await page.getByText('Нөөцөд:').waitFor();
+  assert.match(await page.locator('main').innerText(), /Нөөцөд: 300 боодол байна/);
+  assert.match(await page.locator('main').innerText(), /10 болон түүнээс дээш боодол авбал/);
+  assert.deepEqual(errors, []);
+  console.log('PASS disposables show stock in packs (боодол), other products keep pieces');
+
   const trainingDays = [
     { training_date: '2099-06-06', remaining_seats: 0 },
     { training_date: '2099-06-07', remaining_seats: 3 },
