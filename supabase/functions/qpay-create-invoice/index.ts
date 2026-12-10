@@ -32,8 +32,10 @@ async function getQpayToken(): Promise<string> {
   });
   if (!res.ok) throw new Error(`QPay auth амжилтгүй (${res.status}): ${await res.text()}`);
   const json = await res.json();
-  const expiresInSec = Number(json.expires_in) || 3600;
-  cachedToken = { token: json.access_token, expiresAt: Date.now() + (expiresInSec - 60) * 1000 };
+  // QPay sends expires_in as a Unix timestamp (seconds), not as a lifetime.
+  const expiresIn = Number(json.expires_in) || 3600;
+  const expiresAt = expiresIn > 1e9 ? expiresIn * 1000 : Date.now() + expiresIn * 1000;
+  cachedToken = { token: json.access_token, expiresAt: expiresAt - 60000 };
   return cachedToken.token;
 }
 
@@ -130,7 +132,7 @@ serve(async (req) => {
           invoice_receiver_code: "terminal",
           invoice_description: description || (isTraining ? `CUPPA сургалт ${senderInvoiceNo}` : `CUPPA захиалга ${senderInvoiceNo}`),
           amount,
-          callback_url: `${SUPABASE_URL}/functions/v1/qpay-check-payment`,
+          callback_url: `${SUPABASE_URL}/functions/v1/qpay-check-payment?kind=${isTraining ? "training" : "order"}&ref=${encodeURIComponent(isTraining ? registrationId : orderNumber)}`,
         }),
       });
       if (!invRes.ok) throw new Error(`QPay invoice амжилтгүй (${invRes.status}): ${await invRes.text()}`);

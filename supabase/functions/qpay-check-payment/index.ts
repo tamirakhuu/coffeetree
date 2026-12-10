@@ -30,17 +30,18 @@ async function getQpayToken(): Promise<string> {
   });
   if (!res.ok) throw new Error(`QPay auth амжилтгүй (${res.status}): ${await res.text()}`);
   const json = await res.json();
-  const expiresInSec = Number(json.expires_in) || 3600;
-  cachedToken = { token: json.access_token, expiresAt: Date.now() + (expiresInSec - 60) * 1000 };
+  // QPay sends expires_in as a Unix timestamp (seconds), not as a lifetime.
+  const expiresIn = Number(json.expires_in) || 3600;
+  const expiresAt = expiresIn > 1e9 ? expiresIn * 1000 : Date.now() + expiresIn * 1000;
+  cachedToken = { token: json.access_token, expiresAt: expiresAt - 60000 };
   return cachedToken.token;
 }
 
 async function markPaid(admin: ReturnType<typeof createClient>, isTraining: boolean, orderNumber: string, registrationId: number) {
-  if (isTraining) {
-    await admin.from("training_registrations").update({ payment_status: "paid" }).eq("id", registrationId);
-  } else {
-    await admin.from("orders").update({ payment_status: "paid" }).eq("order_number", orderNumber);
-  }
+  const { error } = isTraining
+    ? await admin.from("training_registrations").update({ payment_status: "paid" }).eq("id", registrationId)
+    : await admin.from("orders").update({ payment_status: "paid" }).eq("order_number", orderNumber);
+  if (error) throw new Error(error.message);
 }
 
 serve(async (req) => {
@@ -52,9 +53,21 @@ serve(async (req) => {
     });
   }
   try {
-    const { invoiceId, orderNumber, registrationId, kind } = await req.json();
+    // QPay's callback carries ?kind&ref (see qpay-create-invoice); the browser sends a JSON body.
+    // A callback is only a hint: the invoice id comes from our database and QPay is asked again.
+    const query = new URL(req.url).searchParams;
+    const ref = query.get("ref");
+    const input = ref
+      ? { kind: query.get("kind"), orderNumber: ref, registrationId: Number(ref), invoiceId: "" }
+      : await req.json();
+    const { orderNumber, registrationId, kind } = input;
+    let invoiceId = input.invoiceId;
     const isTraining = kind === "training";
-    if (!invoiceId || (isTraining ? !registrationId : !orderNumber)) {
+    const reply = (body: unknown) => new Response(ref ? "SUCCESS" : JSON.stringify(body), {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": ref ? "text/plain" : "application/json" },
+    });
+    if ((!ref && !invoiceId) || (isTraining ? !registrationId : !orderNumber)) {
       return new Response(JSON.stringify({ error: "invoiceId болон orderNumber/registrationId заавал шаардлагатай." }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -69,12 +82,13 @@ serve(async (req) => {
     const { data: record, error: recErr } = isTraining
       ? await admin.from("training_registrations").select("qpay_invoice_id").eq("id", registrationId).single()
       : await admin.from("orders").select("qpay_invoice_id, subtotal, delivery_fee").eq("order_number", orderNumber).single();
-    if (recErr || !record || !record.qpay_invoice_id || record.qpay_invoice_id !== String(invoiceId)) {
+    if (recErr || !record || !record.qpay_invoice_id || (!ref && record.qpay_invoice_id !== String(invoiceId))) {
       return new Response(JSON.stringify({ error: "Нэхэмжлэл энэ захиалгад хамаарахгүй байна." }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+    invoiceId = record.qpay_invoice_id;
     const expectedAmount = isTraining
       ? TRAINING_FEE
       : Number(record.subtotal || 0) + Number(record.delivery_fee || 0);
@@ -83,10 +97,7 @@ serve(async (req) => {
       const createdAt = Number(String(invoiceId).split("-")[1] || 0);
       const paid = DEMO_MODE && createdAt > 0 && Date.now() - createdAt >= DEMO_AUTO_PAY_MS;
       if (paid) await markPaid(admin, isTraining, orderNumber, registrationId);
-      return new Response(JSON.stringify({ paid, paidAmount: paid ? undefined : 0, demo: true }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return reply({ paid, paidAmount: paid ? undefined : 0, demo: true });
     }
 
     const token = await getQpayToken();
@@ -103,10 +114,7 @@ serve(async (req) => {
       rows.some((r: { payment_status?: string }) => r.payment_status === "PAID");
     if (paid) await markPaid(admin, isTraining, orderNumber, registrationId);
 
-    return new Response(JSON.stringify({ paid, paidAmount: check.paid_amount || 0, demo: false }), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return reply({ paid, paidAmount: check.paid_amount || 0, demo: false });
   } catch (e) {
     return new Response(JSON.stringify({ error: String(e?.message || e) }), {
       status: 500,

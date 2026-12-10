@@ -1,0 +1,3 @@
+# QPay calls this function without a Supabase key. Safe: it only marks paid after asking QPay itself.
+[functions.qpay-check-payment]
+verify_jwt = false
