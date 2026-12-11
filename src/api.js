@@ -91,7 +91,7 @@ export async function fetchBootstrap() {
   return { categories: cats, brands: sortedBrands, products: products.map(shapeProduct).sort(compareProductNames) };
 }
 
-export async function submitOrder({ form, cart, products }) {
+export async function submitOrder({ form, cart, products, requestId }) {
   const validItems = cart
     .map((item) => ({ item, product: products.find((x) => x.id === item.productId) }))
     .filter(({ product }) => product);
@@ -110,6 +110,7 @@ export async function submitOrder({ form, cart, products }) {
     p_items: validItems.map(({ item }) => ({
       product_id: item.productId, option_type: item.optionType, qty: item.qty, note: item.note || null,
     })),
+    p_request_id: requestId,
   });
   if (error) throw new Error(error.message);
   return data;

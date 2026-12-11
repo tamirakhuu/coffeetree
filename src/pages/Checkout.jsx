@@ -1,7 +1,7 @@
 import { T, sideLabel, inputStyle } from "../theme.js";
 import { money } from "../utils/format.js";
 import { DataContext } from "../context/DataContext.jsx";
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useRef } from "react";
 import { freePumpProducts } from "../utils/products.js";
 import { ChevronLeft } from "lucide-react";
 import { computeLineTotal, DELIVERY_FEE, FREE_DELIVERY_THRESHOLD } from "../api.js";
@@ -24,6 +24,8 @@ export default function Checkout({ cart, subtotal, onConfirm, onBack }) {
   });
   const [submitting, setSubmitting] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  const requestId = useRef(null);
+  if (!requestId.current) requestId.current = crypto.randomUUID();
   const freeDelivery = subtotal >= FREE_DELIVERY_THRESHOLD;
   const deliveryFee = form.deliveryMethod === "delivery" && !freeDelivery ? DELIVERY_FEE : 0;
   const total = subtotal + deliveryFee;
@@ -34,7 +36,7 @@ export default function Checkout({ cart, subtotal, onConfirm, onBack }) {
   const handleConfirmClick = () => { if (valid) setReviewing(true); };
   const handlePayClick = async () => {
     setSubmitting(true);
-    await onConfirm(form, total);
+    await onConfirm(form, total, requestId.current);
     setSubmitting(false);
   };
   return (

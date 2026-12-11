@@ -11,6 +11,8 @@ alter table orders add column if not exists receipt_type text default 'individua
 alter table orders add column if not exists register_number text;
 alter table orders add column if not exists payment_status text not null default 'unpaid';
 alter table orders add column if not exists qpay_invoice_id text;
+alter table orders add column if not exists booking_key uuid;
+create unique index if not exists orders_booking_key_unique on public.orders(booking_key) where booking_key is not null;
 
 create table if not exists admins (
   email text primary key
@@ -465,9 +467,10 @@ revoke all on function public.validate_powder_sizes() from public, anon, authent
   $$ language plpgsql security definer set search_path = public;
   revoke execute on function restore_stock(bigint, text, int) from public, anon, authenticated;
 
+  drop function if exists submit_order(text, text, text, text, text, text, jsonb);
   create or replace function submit_order(
     p_customer_name text, p_phone text, p_address text, p_receipt_type text,
-    p_register_number text, p_delivery_method text, p_items jsonb
+    p_register_number text, p_delivery_method text, p_items jsonb, p_request_id uuid
   ) returns jsonb
   language plpgsql security definer set search_path = public as $function$
   declare
@@ -488,8 +491,19 @@ revoke all on function public.validate_powder_sizes() from public, anon, authent
     v_label text;
     v_item_rows jsonb := '[]'::jsonb;
     v_attempts int := 0;
+    v_existing record;
   begin
     perform expire_stale_orders();
+    if p_request_id is null then
+      raise exception 'Дахин оролдох түлхүүр дутуу байна.';
+    end if;
+    -- Давхар товшилт/сүлжээний давталтаас хамгаална: нэг request_id-гаар хоёр
+    -- удаа дуудвал нөөц дахин хасахгүй, аль хэдийн үүсгэсэн захиалгыг буцаана.
+    perform pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0));
+    select order_number, subtotal, delivery_fee into v_existing from orders where booking_key = p_request_id;
+    if found then
+      return jsonb_build_object('orderNumber', v_existing.order_number, 'subtotal', v_existing.subtotal, 'deliveryFee', v_existing.delivery_fee);
+    end if;
     if p_items is null or jsonb_array_length(p_items) = 0 then
       raise exception 'Сагс хоосон байна.';
     end if;
@@ -576,8 +590,8 @@ revoke all on function public.validate_powder_sizes() from public, anon, authent
     loop
       v_order_number := 'CP' || floor(100000 + random() * 900000)::int::text;
       begin
-        insert into orders (order_number, user_id, customer_name, phone, address, subtotal, status, receipt_type, register_number, delivery_method, delivery_fee)
-        values (v_order_number, null, p_customer_name, p_phone, case when v_delivery_method = 'delivery' then p_address else null end, v_subtotal, 'pending', coalesce(p_receipt_type, 'individual'), case when p_receipt_type = 'company' then p_register_number else null end, v_delivery_method, v_delivery_fee);
+        insert into orders (order_number, user_id, customer_name, phone, address, subtotal, status, receipt_type, register_number, delivery_method, delivery_fee, booking_key)
+        values (v_order_number, null, p_customer_name, p_phone, case when v_delivery_method = 'delivery' then p_address else null end, v_subtotal, 'pending', coalesce(p_receipt_type, 'individual'), case when p_receipt_type = 'company' then p_register_number else null end, v_delivery_method, v_delivery_fee, p_request_id);
         exit;
       exception when unique_violation then
         v_attempts := v_attempts + 1;
@@ -597,7 +611,7 @@ revoke all on function public.validate_powder_sizes() from public, anon, authent
 
 
 
-grant execute on function public.submit_order(text, text, text, text, text, text, jsonb) to anon, authenticated;
+grant execute on function public.submit_order(text, text, text, text, text, text, jsonb, uuid) to anon, authenticated;
 create table if not exists public.store_staff (
   email text primary key check (email = lower(trim(email))),
   store_name text not null check (store_name in ('Саруул зах','Яармаг'))
@@ -1298,6 +1312,32 @@ end;
 $$;
 revoke all on function public.expire_stale_orders() from public, anon;
 grant execute on function public.expire_stale_orders() to authenticated;
+
+-- Admin панелаас захиалгыг цуцлахад барааны нөөц автоматаар буцаана (өмнө нь
+-- status-ыг шууд UPDATE хийдэг байсан бол нөөц мөнхөд "дууссан" гэж үлддэг байсан).
+create or replace function public.cancel_order(p_order_number text) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_item record;
+  v_status text;
+begin
+  if not public.is_admin() then
+    raise exception 'Зөвшөөрөлгүй.';
+  end if;
+  select status into v_status from public.orders where order_number = p_order_number for update;
+  if v_status is null then
+    raise exception 'Захиалга олдсонгүй.';
+  end if;
+  if v_status = 'cancelled' then
+    return;
+  end if;
+  for v_item in select product_id, option_type, qty from public.order_items where order_number = p_order_number loop
+    perform public.restore_stock(v_item.product_id, v_item.option_type, v_item.qty);
+  end loop;
+  update public.orders set status = 'cancelled' where order_number = p_order_number;
+end $$;
+revoke all on function public.cancel_order(text) from public, anon;
+grant execute on function public.cancel_order(text) to authenticated;
 
 -- Утасны дугаараар хэн ч эрхийн шалгалтгүй дуудна (anon): энд хувийн мэдээлэл бүү нэм
 -- (бараа, дүн, хаяг, байгууллагын регистрийн дугаар зэрэг) — зөвхөн захиалгын төлөв харуулна.

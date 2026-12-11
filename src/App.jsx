@@ -178,7 +178,7 @@ export default function App() {
     setCartOpen(false);
     setView({ name: "checkout" });
   };
-  const handleConfirm = async (form) => {
+  const handleConfirm = async (form, _total, requestId) => {
     try {
       const pumpIds = new Set(freePumpProducts(cart, data.products, data.brands, data.categories));
       const orderCart = cart.map(item => {
@@ -186,7 +186,7 @@ export default function App() {
         const gift = pumpIds.delete(item.productId) ? 'Syrup pump үнэгүй: энэ төрлийн нийт захиалгад 1 ширхэг' : '';
         return { ...item, note: [note, gift].filter(Boolean).join(' · ') };
       });
-      const { orderNumber, subtotal, deliveryFee } = await submitOrder({ form, cart: orderCart, products: data.products });
+      const { orderNumber, subtotal, deliveryFee } = await submitOrder({ form, cart: orderCart, products: data.products, requestId });
       setOrderNumber(orderNumber);
       fetchBootstrap().then(setData).catch(error => console.warn('Stock refresh failed', error));
       setCart([]);

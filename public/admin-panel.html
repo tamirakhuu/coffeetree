@@ -2350,6 +2350,13 @@ function renderTransferTotals() {
 }
 
 async function updateOrderStatus(orderNumber, status) {
+  if (status === 'cancelled') {
+    const { error } = await sb.rpc('cancel_order', { p_order_number: orderNumber });
+    if (error) { toast('Цуцлахад алдаа гарлаа', 'err'); return; }
+    toast('Захиалга цуцлагдаж, барааны нөөц буцаалаа');
+    await loadAll();
+    return;
+  }
   const { error } = await sb.from('orders').update({ status }).eq('order_number', orderNumber);
   if (error) { toast('Төлөв солиход алдаа гарлаа', 'err'); return; }
   toast('Төлөв шинэчлэгдлээ');
