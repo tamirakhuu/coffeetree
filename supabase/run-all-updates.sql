@@ -798,7 +798,7 @@ create table if not exists public.training_registrations (
   name text not null,
   phone text not null,
   training_date date not null,
-  payment_status text not null default 'pending',
+  payment_status text not null default 'confirmed',
   qpay_invoice_id text,
   created_at timestamptz not null default now()
 );
@@ -901,8 +901,9 @@ begin
     end if;
     return to_jsonb(r.id);
   end if;
+  -- QPay холбогдоогүй тул бүртгэл шууд баталгаажна (төлбөр газар дээр нь хийгдэнэ).
   insert into public.training_registrations(name, phone, training_date, payment_status, booking_key)
-    values (trim(p_name), trim(p_phone), p_training_date, 'pending', p_request_id) returning * into r;
+    values (trim(p_name), trim(p_phone), p_training_date, 'confirmed', p_request_id) returning * into r;
   return to_jsonb(r.id);
 end $$;
 revoke all on function public.register_scheduled_training(text,text,date,uuid) from public;

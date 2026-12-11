@@ -2199,7 +2199,7 @@ function renderTraining() {
 }
 
 function trainingPaymentBadge(status) {
-  if (status === 'paid') return `<span class="badge done">Төлсөн</span>`;
+  if (status === 'confirmed' || status === 'paid') return `<span class="badge done">Бүртгэгдсэн</span>`;
   if (status === 'expired') return `<span class="badge pending">Хугацаа дууссан</span>`;
   return `<span class="badge pending">Хүлээгдэж байна</span>`;
 }

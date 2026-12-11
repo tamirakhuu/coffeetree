@@ -4,9 +4,10 @@ import { T, inputStyle } from "../theme.js";
 import { BackButton } from "../components/BackButton.jsx";
 import { formatMnDate } from "../utils/format.js";
 
-const TRAINING_PAYMENT_LABELS = { paid: "Төлсөн", pending: "Хүлээгдэж байна", expired: "Хугацаа дууссан" };
+const TRAINING_PAYMENT_LABELS = { confirmed: "Бүртгэгдсэн", paid: "Төлсөн", pending: "Хүлээгдэж байна", expired: "Хугацаа дууссан" };
 
 const TRAINING_PAYMENT_COLORS = {
+  confirmed: { bg: "#DFEED6", color: "#2E5C2E" },
   paid: { bg: "#DFEED6", color: "#2E5C2E" },
   pending: { bg: "#F3E6C9", color: "#8A6A1E" },
   expired: { bg: "#E8E4DF", color: "#6B6259" },
@@ -43,7 +44,7 @@ export default function TrainingStatusPage({ setView }) {
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "50px 20px 90px" }}>
       <BackButton onClick={() => setView({ name: "training" })} />
       <h1 style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 26, fontWeight: 700, color: T.ink, marginBottom: 8 }}>Сургалтын бүртгэлээ шалгах</h1>
-      <p style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13.5, color: T.inkSoft, marginBottom: 22 }}>Бүртгүүлэхдээ ашигласан утасны дугаараа оруулж, төлбөрийн төлөвөө шалгаарай.</p>
+      <p style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13.5, color: T.inkSoft, marginBottom: 22 }}>Бүртгүүлэхдээ ашигласан утасны дугаараа оруулж, бүртгэлийн төлөвөө шалгаарай.</p>
       <form onSubmit={handleSearch} style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 26 }}>
         <input placeholder="Утасны дугаар" inputMode="numeric" value={phone}
           onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 8))} style={inputStyle} />

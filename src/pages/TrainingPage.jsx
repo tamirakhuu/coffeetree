@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Check, Facebook, GraduationCap, Clock, Wallet, Users, Phone } from "lucide-react";
-import { createQpayInvoice, checkQpayPayment, registerTraining, getTrainingSlots } from "../api.js";
+import { registerTraining, getTrainingSlots } from "../api.js";
 import { T, inputStyle, sideLabel } from "../theme.js";
-import { money, formatMnDate } from "../utils/format.js";
-
-const TRAINING_FEE = 50000;
+import { formatMnDate } from "../utils/format.js";
 
 const TRAINING_PHOTOS = [
   { src: "/training-hero-latte.jpg", alt: "Цэсний сургалтын өдөр", caption: "CUPPA-гийн цэсний жор, орц найрлагыг гараар дадлагажуулан сурна." },
@@ -27,9 +25,7 @@ export default function TrainingPage({ setView }) {
   const [status, setStatus] = useState({ state: "idle", message: "" });
   const [sessions, setSessions] = useState([]);
   const [scheduleStatus, setScheduleStatus] = useState('loading');
-  const [phase, setPhase] = useState("form"); // form | payment | done
-  const [payment, setPayment] = useState(null); // { registrationId, invoice }
-  const [payError, setPayError] = useState("");
+  const [phase, setPhase] = useState("form"); // form | done
   const [slideIndex, setSlideIndex] = useState(0);
   const bookingRequest = useRef(null);
 
@@ -62,16 +58,6 @@ export default function TrainingPage({ setView }) {
     { icon: Phone, label: "Лавлах утасны дугаар", value: "91997525" },
   ];
 
-  const loadTrainingInvoice = async (registrationId, phone) => {
-    setPayError('');
-    try {
-      const invoice = await createQpayInvoice({ registrationId, phone, kind: 'training', description: `CUPPA сургалт бүртгэл #${registrationId}` });
-      setPayment({ registrationId, invoice });
-    } catch (error) {
-      setPayError(error.message || 'Нэхэмжлэл үүсгэж чадсангүй. Дахин оролдоно уу.');
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (cannotSubmit) return;
@@ -83,101 +69,12 @@ export default function TrainingPage({ setView }) {
     try {
       const key = JSON.stringify([form.name.trim(), form.phone.trim(), form.date]);
       if (bookingRequest.current?.key !== key) bookingRequest.current = { key, requestId: crypto.randomUUID() };
-      const registrationId = await registerTraining({ name: form.name, phone: form.phone, trainingDate: form.date, requestId: bookingRequest.current.requestId });
-      setPayment({ registrationId, invoice: null });
-      setPhase("payment");
-      await loadTrainingInvoice(registrationId, form.phone);
+      await registerTraining({ name: form.name, phone: form.phone, trainingDate: form.date, requestId: bookingRequest.current.requestId });
+      setPhase("done");
     } catch (err) {
       setStatus({ state: "error", message: err.message || "Бүртгэхэд алдаа гарлаа." });
     }
   };
-
-  useEffect(() => {
-    if (phase !== "payment" || !payment?.invoice?.invoiceId) return;
-    let cancelled = false;
-    const poll = async () => {
-      try {
-        const res = await checkQpayPayment({ invoiceId: payment.invoice.invoiceId, registrationId: payment.registrationId, kind: "training" });
-        if (cancelled) return;
-        if (res.paid) setPhase("done");
-      } catch (err) {
-        if (!cancelled) setPayError(err.message);
-      }
-    };
-    const interval = setInterval(poll, 3000);
-    poll();
-    return () => { cancelled = true; clearInterval(interval); };
-  }, [phase, payment]);
-
-  if (phase === "payment") {
-    const invoice = payment.invoice;
-    if (!invoice) return <div>
-      <PageWash />
-      <div style={{ maxWidth: 440, margin: "0 auto", padding: "80px 20px 100px", textAlign: "center" }}>
-        <div style={{
-          background: T.card, border: `1px solid ${T.line}`, borderRadius: 20, padding: 28,
-          boxShadow: "0 10px 30px rgba(36,28,20,.08)",
-        }}>
-          <h1 style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 19, fontWeight: 700, color: T.ink, marginBottom: 10 }}>Сургалтын бүртгэл #{payment.registrationId}</h1>
-          <p style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13.5, color: T.inkSoft, marginBottom: payError ? 16 : 0 }}>{payError || 'Төлбөрийн нэхэмжлэл үүсгэж байна…'}</p>
-          {payError && <button onClick={() => loadTrainingInvoice(payment.registrationId, form.phone)} style={{
-            background: T.cherry, color: "#fff", border: "none", borderRadius: 999, padding: "11px 22px",
-            fontFamily: "'Ubuntu', sans-serif", fontWeight: 600, fontSize: 13.5, cursor: "pointer",
-          }}>Төлбөр дахин оролдох</button>}
-        </div>
-      </div>
-    </div>;
-    return (
-      <div>
-        <PageWash />
-        <div style={{ maxWidth: 440, margin: "0 auto", padding: "60px 20px 100px", textAlign: "center" }}>
-          <div style={{
-            background: T.card, border: `1px solid ${T.line}`, borderRadius: 24, padding: "28px 26px",
-            boxShadow: "0 14px 36px rgba(36,28,20,.1)",
-          }}>
-            <h1 style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 22, fontWeight: 700, color: T.ink, marginBottom: 6 }}>QPay-ээр төлөх</h1>
-            <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12.5, color: T.inkSoft, marginBottom: 22 }}>
-              Сургалтын бүртгэл #{payment.registrationId} — <b style={{ color: T.ink }}>{money(TRAINING_FEE)}</b>
-            </div>
-            {invoice.demo && (
-              <div style={{
-                fontFamily: "'Ubuntu', sans-serif", fontSize: 12, color: T.moss, background: T.cream,
-                border: `1px solid ${T.line}`, borderRadius: 10, padding: "8px 14px", marginBottom: 20,
-              }}>Demo горим — QPay мерчант эрх тохируулаагүй тул {"15 секундийн дараа автоматаар \"төлөгдсөн\" гэж үзнэ."}</div>
-            )}
-            {invoice.qrImage && (
-              <img src={`data:image/png;base64,${invoice.qrImage}`} alt="QPay QR"
-                style={{ width: 220, height: 220, borderRadius: 14, border: `1px solid ${T.line}`, background: "#fff", padding: 10 }} />
-            )}
-            <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13.5, color: T.inkSoft, margin: "18px 0 20px" }}>
-              Банкны аппаараа энэ QR кодыг уншуулж төлнө үү.
-            </div>
-            {invoice.urls?.length > 0 && (
-              <div style={{ marginBottom: 22 }}>
-                <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12, color: T.inkSoft, marginBottom: 10 }}>Эсвэл банкны аппаа сонгон шууд төлөх</div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
-                  {invoice.urls.map((u) => (
-                    <a key={u.name} href={u.link} style={{
-                      display: "flex", flexDirection: "column", alignItems: "center", gap: 5, textDecoration: "none", color: T.ink,
-                    }}>
-                      <img src={u.logo} alt="" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} style={{
-                        width: 44, height: 44, borderRadius: 12, objectFit: "contain", border: `1px solid ${T.line}`, background: "#fff",
-                      }} />
-                      <span style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 10.5, textAlign: "center", lineHeight: 1.2 }}>{u.name}</span>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
-            <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 11.5, color: T.inkSoft, marginBottom: payError ? 12 : 0 }}>
-              Төлбөр хийгдэхийг автоматаар шалгаж байна…
-            </div>
-            {payError && <div style={{ color: T.cherry, fontSize: 12.5, fontFamily: "'Ubuntu', sans-serif" }}>{payError}</div>}
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   if (phase === "done") {
     return (
@@ -191,7 +88,7 @@ export default function TrainingPage({ setView }) {
             <div style={{ width: 64, height: 64, borderRadius: "50%", background: T.moss, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
               <Check size={30} color="#fff" />
             </div>
-            <h1 style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 22, fontWeight: 700, color: T.ink, marginBottom: 10 }}>Бүртгэл, төлбөр амжилттай!</h1>
+            <h1 style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 22, fontWeight: 700, color: T.ink, marginBottom: 10 }}>Бүртгэл амжилттай!</h1>
             <p style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13.5, color: T.inkSoft, lineHeight: 1.6, marginBottom: 16 }}>
               Баярлалаа. Та бусдыгаа хүндэтгэн сонгосон өдрөө цагаа баримтлан ирээрэй. Танд амжилт хүсье!
             </p>
@@ -219,7 +116,7 @@ export default function TrainingPage({ setView }) {
           <h1 style={{
             fontFamily: "'Ubuntu', sans-serif", fontSize: 36, fontWeight: 700, color: T.ink, marginBottom: 14,
             display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
-          }}>cu
+          }}>
             <GraduationCap size={30} color={T.cherry} /> Сургалт
           </h1>
           <p style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 15, color: T.inkSoft, lineHeight: 1.6 }}>
@@ -316,7 +213,7 @@ export default function TrainingPage({ setView }) {
             opacity: cannotSubmit ? 0.6 : 1,
             boxShadow: cannotSubmit ? "none" : "0 8px 20px rgba(122,46,46,.25)",
           }}>
-            {status.state === "submitting" ? "Илгээж байна..." : "Төлбөр төлөх"}
+            {status.state === "submitting" ? "Илгээж байна..." : "Бүртгүүлэх"}
           </button>
           {status.message && (
             <div style={{
