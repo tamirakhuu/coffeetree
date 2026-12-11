@@ -90,7 +90,11 @@ export default function Checkout({ cart, subtotal, onConfirm, onBack }) {
               </div>
               <div>
                 <div style={sideLabel}>Байршил тэмдэглэх (заавал биш)</div>
-                <LocationPicker value={form.location} onChange={(location) => setForm({ ...form, location })} />
+                <LocationPicker
+                  value={form.location}
+                  onChange={(location) => setForm({ ...form, location })}
+                  district={form.district !== "Орон нутаг" ? form.district : ""}
+                />
                 {form.location && (
                   <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 11.5, color: T.inkSoft, marginTop: 6 }}>
                     📍 {form.location.lat.toFixed(5)}, {form.location.lng.toFixed(5)}
