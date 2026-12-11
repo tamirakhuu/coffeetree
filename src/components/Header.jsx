@@ -130,7 +130,7 @@ export function Header({ setView, cartCount, wishCount, onOpenCart, onSearch }) 
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Хайх..." autoFocus={searchOpen} className="cuppa-search-input"
             style={{ background: "transparent", border: "none", outline: "none", color: T.ink, fontFamily: "'Ubuntu', sans-serif", fontSize: 13, width: "100%" }} />
           {searchOpen && (
-            <button type="button" onClick={() => setSearchOpen(false)} style={{ background: "none", border: "none", cursor: "pointer", color: T.paper, opacity: 0.75, display: "flex", flexShrink: 0, padding: 0 }}>
+            <button type="button" onClick={() => setSearchOpen(false)} aria-label="Хайлт хаах" style={{ background: "none", border: "none", cursor: "pointer", color: T.paper, opacity: 0.75, display: "flex", flexShrink: 0, padding: 0 }}>
               <X size={16} />
             </button>
           )}
@@ -138,15 +138,15 @@ export function Header({ setView, cartCount, wishCount, onOpenCart, onSearch }) 
 
         <div className="cuppa-icons" style={{ display: "flex", alignItems: "center", gap: 18 }}>
           {!searchOpen && (
-            <button className="cuppa-search-toggle" onClick={() => setSearchOpen(true)} style={iconBtnStyle}>
+            <button className="cuppa-search-toggle" onClick={() => setSearchOpen(true)} aria-label="Хайх" style={iconBtnStyle}>
               <Search size={19} />
             </button>
           )}
           <div className={`cuppa-icons-rest${searchOpen ? " cuppa-icons-rest-hidden" : ""}`} style={{ display: "flex", alignItems: "center", gap: 18 }}>
-            <button onClick={() => setView({ name: "wishlist" })} style={iconBtnStyle}>
+            <button onClick={() => setView({ name: "wishlist" })} aria-label="Хүслийн жагсаалт" style={iconBtnStyle}>
               <Heart size={19} /> {wishCount > 0 && <Badge n={wishCount} />}
             </button>
-            <button onClick={onOpenCart} style={iconBtnStyle}>
+            <button onClick={onOpenCart} aria-label="Сагс" style={iconBtnStyle}>
               <ShoppingBag size={19} /> {cartCount > 0 && <Badge n={cartCount} />}
             </button>
           </div>

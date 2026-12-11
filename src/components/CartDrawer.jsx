@@ -13,18 +13,18 @@ export function CartDrawer({ open, onClose, cart, updateQty, removeItem, subtota
 
   return (
     <>
-      <div onClick={onClose} style={{
+      <div onClick={onClose} inert={open ? undefined : ""} aria-hidden={!open} style={{
         position: "fixed", inset: 0, background: "rgba(0,0,0,.35)", opacity: open ? 1 : 0,
         pointerEvents: open ? "auto" : "none", transition: "opacity .25s", zIndex: 150,
       }} />
-      <div style={{
+      <div role="dialog" aria-modal="true" aria-label="Сагс" inert={open ? undefined : ""} aria-hidden={!open} style={{
         position: "fixed", top: 0, right: 0, height: "100%", width: 380, maxWidth: "90vw", background: T.paper,
         transform: open ? "translateX(0)" : "translateX(100%)", transition: "transform .3s ease",
         zIndex: 160, display: "flex", flexDirection: "column", boxShadow: "-10px 0 30px rgba(0,0,0,.2)",
       }}>
         <div style={{ padding: "12px 16px", borderBottom: `1px solid ${T.line}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 20, fontWeight: 700, color: T.ink }}>Сагс</span>
-          <button onClick={onClose} style={{ ...iconBtnStyle, color: T.ink }}><X size={21} /></button>
+          <button onClick={onClose} aria-label="Сагс хаах" style={{ ...iconBtnStyle, color: T.ink }}><X size={21} /></button>
         </div>
         <div style={{ flex: 1, overflowY: "auto", padding: "10px 20px" }}>
           {cart.length === 0 && <div style={{ color: T.inkSoft, fontFamily: "'Ubuntu', sans-serif", fontSize: 14, marginTop: 30, textAlign: "center" }}>Таны сагс хоосон байна.</div>}
@@ -44,14 +44,14 @@ export function CartDrawer({ open, onClose, cart, updateQty, removeItem, subtota
                   <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 11.5, color: T.moss, margin: "3px 0" }}>{option.label}{item.note ? ` · ${item.note}` : ""}</div>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                     <div style={{ display: "flex", alignItems: "center", border: `1px solid ${T.line}`, borderRadius: 999 }}>
-                      <button onClick={() => updateQty(item.productId, item.optionType, item.note, Math.max(1, item.qty - 1))} style={{ ...stepBtn, padding: "4px 8px" }}><Minus size={11} /></button>
+                      <button onClick={() => updateQty(item.productId, item.optionType, item.note, Math.max(1, item.qty - 1))} aria-label="Тоо хэмжээ хасах" style={{ ...stepBtn, padding: "4px 8px" }}><Minus size={11} /></button>
                       <span style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12, width: 22, textAlign: "center" }}>{item.qty}</span>
-                      <button onClick={() => updateQty(item.productId, item.optionType, item.note, Math.min(option.stock || item.qty, item.qty + 1))} style={{ ...stepBtn, padding: "4px 8px" }}><Plus size={11} /></button>
+                      <button onClick={() => updateQty(item.productId, item.optionType, item.note, Math.min(option.stock || item.qty, item.qty + 1))} aria-label="Тоо хэмжээ нэмэх" style={{ ...stepBtn, padding: "4px 8px" }}><Plus size={11} /></button>
                     </div>
                     <span style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13, fontWeight: 600, color: T.ink }}>{money(computeLineTotal(product, item.optionType, item.qty))}</span>
                   </div>
                 </div>
-                <button onClick={() => removeItem(item.productId, item.optionType, item.note)} style={{ background: "none", border: "none", cursor: "pointer", color: T.inkSoft, alignSelf: "flex-start" }}><Trash2 size={15} /></button>
+                <button onClick={() => removeItem(item.productId, item.optionType, item.note)} aria-label="Устгах" style={{ background: "none", border: "none", cursor: "pointer", color: T.inkSoft, alignSelf: "flex-start" }}><Trash2 size={15} /></button>
               </div>
             );
           })}

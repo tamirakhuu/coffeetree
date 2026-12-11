@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { ProductCard } from './ProductCard.jsx';
 import './ProductRail.css';
 
-export function ProductRail({ items, onOpen, onQuickAdd, wishlist, onToggleWish, label }) {
+export function ProductRail({ items, onOpen, onQuickAdd, wishlist, onToggleWish }) {
   const rail = useRef(null);
   const track = useRef(null);
   const interactionUntil = useRef(0);
@@ -58,7 +58,7 @@ export function ProductRail({ items, onOpen, onQuickAdd, wishlist, onToggleWish,
       content.style.transform = '';
     };
   }, [items.length]);
-  return <div className="product-rail" ref={rail} role="region" aria-label={label} tabIndex={0}
+  return <div className="product-rail" ref={rail} tabIndex={0}
     onPointerDown={pause} onPointerUp={pause} onTouchMove={pause} onWheel={pause}>
     <div className="product-rail-track" ref={track}>{items.map(product => <div className="product-rail-card" key={product.id}>
       <ProductCard product={product} onOpen={onOpen} onQuickAdd={onQuickAdd} isWished={wishlist.includes(product.id)} onToggleWish={onToggleWish} />

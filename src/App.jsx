@@ -81,6 +81,7 @@ export default function App() {
 
   useEffect(() => { loadData(); }, []);
   useEffect(() => {
+    let resubscribed = false;
     const channel = supabase.channel("products-stock")
       .on("postgres_changes", { event: "*", schema: "public", table: "products" }, (payload) => {
         pendingLoads.current.forEach(changes => changes.push(payload));
@@ -90,7 +91,12 @@ export default function App() {
         }));
       })
       .subscribe((status, err) => {
-        if (status === "SUBSCRIBED") loadData(true);
+        // The channel always reports SUBSCRIBED once right after mount; only a later
+        // SUBSCRIBED (after a drop) means we may have missed changes and need a refetch.
+        if (status === "SUBSCRIBED") {
+          if (resubscribed) loadData(true);
+          resubscribed = true;
+        }
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           console.error("Realtime холболт амжилтгүй боллоо:", status, err);
         }

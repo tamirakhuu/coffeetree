@@ -9,7 +9,7 @@ export const T = {
   cherry: "#7A2E2E",
   cherryDark: "#5C2222",
   moss: "#48583A", 
-  gold: "#B8862E", //badge color
+  gold: "#8C6A1F", //badge color (darkened from #B8862E for WCAG AA contrast with white text)
   cream: "#F6EFE0",
   green: "#177400",
   blue: "#1b00b4",

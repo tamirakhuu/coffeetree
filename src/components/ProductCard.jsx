@@ -26,7 +26,7 @@ export function ProductCard({ product, onOpen, isWished, onToggleWish, variant }
       <div style={{ padding: "14px 16px 16px", display: "flex", flexDirection: "column", gap: 6, flex: 1 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <span style={{ fontFamily: "'Nunito Sans', sans-serif", fontSize: 11, color: inkCard ? "rgba(255,255,255,.75)" : T.moss, textTransform: "uppercase", letterSpacing: "0.05em" }}>{brand?.name}</span>
-          <button onClick={() => onToggleWish(product.id)} style={{ background: "none", border: "none", cursor: "pointer", color: isWished ? (inkCard ? "#fff" : T.cherry) : (inkCard ? "rgba(255,255,255,.6)" : T.inkSoft) }}>
+          <button onClick={() => onToggleWish(product.id)} aria-label={isWished ? "Хүслийн жагсаалтаас хасах" : "Хүслийн жагсаалтад нэмэх"} style={{ background: "none", border: "none", cursor: "pointer", color: isWished ? (inkCard ? "#fff" : T.cherry) : (inkCard ? "rgba(255,255,255,.6)" : T.inkSoft) }}>
             <Heart size={16} fill={isWished ? (inkCard ? "#fff" : T.cherry) : "none"} />
           </button>
         </div>
