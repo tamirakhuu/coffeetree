@@ -5,6 +5,9 @@ import React, { useState, useContext, useRef } from "react";
 import { freePumpProducts } from "../utils/products.js";
 import { ChevronLeft } from "lucide-react";
 import { computeLineTotal, DELIVERY_FEE, FREE_DELIVERY_THRESHOLD } from "../api.js";
+import LocationPicker from "../components/LocationPicker.jsx";
+
+const UB_DISTRICTS = ["Багануур", "Багахангай", "Баянгол", "Баянзүрх", "Налайх", "Сонгинохайрхан", "Сүхбаатар", "Хан-Уул", "Чингэлтэй"];
 
 function ReviewRow({ label, value }) {
   return (
@@ -19,7 +22,7 @@ export default function Checkout({ cart, subtotal, onConfirm, onBack }) {
   const { products, brands, categories } = useContext(DataContext);
   const pumpCount = freePumpProducts(cart, products, brands, categories).length;
   const [form, setForm] = useState({
-    name: "", phone: "", address: "",
+    name: "", phone: "", address: "", district: "", khoroo: "", location: null,
     receiptType: "", registerNumber: "", deliveryMethod: "",
   });
   const [submitting, setSubmitting] = useState(false);
@@ -73,7 +76,28 @@ export default function Checkout({ cart, subtotal, onConfirm, onBack }) {
             </div>
           </div>
           {form.deliveryMethod === "delivery" && (
-            <textarea placeholder="Дэлгэрэнгүй хаяг" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} rows={4} maxLength={200} style={{ ...inputStyle, resize: "none", fontFamily: "'Ubuntu', sans-serif" }} />
+            <>
+              <textarea placeholder="Дэлгэрэнгүй хаяг" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} rows={4} maxLength={200} style={{ ...inputStyle, resize: "none", fontFamily: "'Ubuntu', sans-serif" }} />
+              <div style={{ display: "flex", gap: 10 }}>
+                <select value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value, khoroo: "" })} style={{ ...inputStyle, flex: 1 }}>
+                  <option value="">Дүүрэг (заавал биш)</option>
+                  {UB_DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
+                  <option value="Орон нутаг">Орон нутаг / Бусад</option>
+                </select>
+                {form.district && form.district !== "Орон нутаг" && (
+                  <input placeholder="Хороо №" inputMode="numeric" value={form.khoroo} onChange={(e) => setForm({ ...form, khoroo: e.target.value })} style={{ ...inputStyle, width: 110 }} />
+                )}
+              </div>
+              <div>
+                <div style={sideLabel}>Байршил тэмдэглэх (заавал биш)</div>
+                <LocationPicker value={form.location} onChange={(location) => setForm({ ...form, location })} />
+                {form.location && (
+                  <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 11.5, color: T.inkSoft, marginTop: 6 }}>
+                    📍 {form.location.lat.toFixed(5)}, {form.location.lng.toFixed(5)}
+                  </div>
+                )}
+              </div>
+            </>
           )}
 
           <div>
@@ -104,6 +128,10 @@ export default function Checkout({ cart, subtotal, onConfirm, onBack }) {
               <ReviewRow label="Утас" value={form.phone} />
               <ReviewRow label="Хүргэлтийн хэлбэр" value={deliveryLabel} />
               {form.deliveryMethod === "delivery" && <ReviewRow label="Хаяг" value={form.address} />}
+              {form.deliveryMethod === "delivery" && form.district && (
+                <ReviewRow label="Дүүрэг/Хороо" value={form.district === "Орон нутаг" ? "Орон нутаг" : `${form.district}${form.khoroo ? `, ${form.khoroo}-р хороо` : ""}`} />
+              )}
+              {form.deliveryMethod === "delivery" && form.location && <ReviewRow label="Байршил" value="Газрын зураг дээр тэмдэглэсэн" />}
               <ReviewRow label="И-баримт" value={form.receiptType === "company" ? `Байгууллага (${form.registerNumber})` : "Хувь хүн"} />
             </div>
           )}

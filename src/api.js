@@ -100,17 +100,22 @@ export async function submitOrder({ form, cart, products, requestId }) {
     throw new Error("Барааны хэмжээ өөрчлөгдсөн байна. Сагснаас устгаад хэмжээг дахин сонгоно уу.");
   }
 
+  const isDelivery = form.deliveryMethod === "delivery";
   const { data, error } = await supabase.rpc("submit_order", {
     p_customer_name: form.name,
     p_phone: form.phone,
-    p_address: form.deliveryMethod === "delivery" ? form.address : null,
+    p_address: isDelivery ? form.address : null,
     p_receipt_type: form.receiptType || "individual",
     p_register_number: form.receiptType === "company" ? form.registerNumber : null,
-    p_delivery_method: form.deliveryMethod === "delivery" ? "delivery" : "pickup",
+    p_delivery_method: isDelivery ? "delivery" : "pickup",
     p_items: validItems.map(({ item }) => ({
       product_id: item.productId, option_type: item.optionType, qty: item.qty, note: item.note || null,
     })),
     p_request_id: requestId,
+    p_district: isDelivery ? form.district || null : null,
+    p_khoroo: isDelivery && form.district && form.district !== "Орон нутаг" ? form.khoroo || null : null,
+    p_location_lat: isDelivery ? form.location?.lat ?? null : null,
+    p_location_lng: isDelivery ? form.location?.lng ?? null : null,
   });
   if (error) throw new Error(error.message);
   return data;

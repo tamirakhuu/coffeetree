@@ -96,6 +96,37 @@ try {
   assert.deepEqual(errors, []);
   console.log('PASS checkout, payment polling and confirmation state');
 
+  paid = false;
+  let deliveryPayload;
+  await page.route('https://*.tile.openstreetmap.org/**', route => route.abort());
+  await page.route('**/rest/v1/rpc/submit_order', route => {
+    deliveryPayload = route.request().postDataJSON();
+    return route.fulfill({ json: { orderNumber: 'TEST-DELIVERY-1', subtotal: 40000, deliveryFee: 15000 } });
+  });
+  await page.evaluate(() => localStorage.setItem('cuppa:cart:guest', JSON.stringify([{ productId: 1, optionType: 'unit', qty: 2 }])));
+  await page.goto(base + '/checkout');
+  await page.getByPlaceholder('Хүлээн авагчийн нэр').fill('Delivery Test');
+  await page.getByPlaceholder('Утасны дугаар', { exact: true }).fill('99112233');
+  await page.getByRole('button', { name: 'Хүргүүлэх/Орон нутгийн унаанд' }).click();
+  await page.getByPlaceholder('Дэлгэрэнгүй хаяг').fill('Тест хороолол, 1-р байр');
+  await page.locator('select').selectOption('Баянзүрх');
+  await page.getByPlaceholder('Хороо №').fill('5');
+  await page.locator('.leaflet-container').waitFor();
+  await page.locator('.leaflet-container').click({ position: { x: 100, y: 80 } });
+  await page.getByText(/📍/).waitFor();
+  await page.getByRole('button', { name: 'Хувь хүн', exact: true }).click();
+  await page.getByRole('button', { name: 'Баталгаажуулах', exact: true }).click();
+  await page.getByText('Баянзүрх, 5-р хороо').waitFor();
+  await page.getByText('Газрын зураг дээр тэмдэглэсэн').waitFor();
+  await page.getByRole('button', { name: 'Төлбөр төлөх', exact: true }).click();
+  await page.waitForURL('**/payment');
+  assert.equal(deliveryPayload.p_district, 'Баянзүрх');
+  assert.equal(deliveryPayload.p_khoroo, '5');
+  assert.ok(typeof deliveryPayload.p_location_lat === 'number');
+  assert.ok(typeof deliveryPayload.p_location_lng === 'number');
+  assert.deepEqual(errors, []);
+  console.log('PASS delivery checkout: district/khoroo select and map pin submit through to submit_order');
+
   const names = ['Кофе', 'Сироп', 'Соус', 'Нунтаг', 'Бариста хэрэгсэл', 'Смүүти', 'Цай', 'Нэг удаагийн хэрэгсэл', 'Бейс', 'Эйд', 'Концентрат', 'Цэцэг, Жимс', 'Кофе шопын хэрэгсэл', 'Кофены хэрэгсэл'];
   await page.route('**/rest/v1/categories?*', route => route.fulfill({ json: names.map((name, i) => ({ id: i + 1, name, icon: 'CoffeeBean' })) }));
   await page.route('**/rest/v1/products?*', route => route.fulfill({ json: [
