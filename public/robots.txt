@@ -1,2 +1,10 @@
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /checkout
+Disallow: /payment
+Disallow: /confirmation
+Disallow: /wishlist
+Disallow: /order-status
+Disallow: /training-status
+
+Sitemap: https://cuppa.mn/sitemap.xml
