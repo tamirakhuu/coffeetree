@@ -499,7 +499,7 @@ revoke all on function public.validate_powder_sizes() from public, anon, authent
     -- скриптээр хоосон/төлбөргүй захиалгаар бага нөөцтэй барааг тасралтгүй "түгжихээс"
     -- сэргийлнэ: нэг утасны дугаарт зэрэг 5-аас олон төлбөргүй хүлээгдэж буй захиалга байж болохгүй
     if (select count(*) from orders where phone = trim(p_phone) and status = 'pending' and payment_status = 'unpaid') >= 5 then
-      raise exception 'Танд төлбөр хийгдээгүй хүлээгдэж буй захиалга хэт олон байна. Өмнөх захиалгаа төлөх эсвэл 30 минут хүлээгээд дахин оролдоно уу.';
+      raise exception 'Танд төлбөр хийгдээгүй хүлээгдэж буй захиалга хэт олон байна. Өмнөх захиалгаа төлөх эсвэл 15 минут хүлээгээд дахин оролдоно уу.';
     end if;
 
     v_delivery_method := case when p_delivery_method = 'delivery' then 'delivery' else 'pickup' end;
@@ -1285,7 +1285,7 @@ begin
   for v_order in
     select order_number from orders
     where payment_status = 'unpaid' and status = 'pending'
-      and created_at < now() - interval '30 minutes'
+      and created_at < now() - interval '15 minutes'
     for update skip locked
   loop
     for v_item in select product_id, option_type, qty from order_items where order_number = v_order.order_number loop

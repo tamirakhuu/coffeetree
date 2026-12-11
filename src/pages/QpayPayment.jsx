@@ -50,29 +50,35 @@ export default function QpayPayment({ orderNumber, subtotal, invoice, onPaid }) 
         </div>
       ) : (
         <>
-          {invoice?.qrImage && (
-            <img
-              src={`data:image/png;base64,${invoice.qrImage}`}
-              alt="QPay QR"
-              style={{ width: 220, height: 220, borderRadius: 14, border: `1px solid ${T.line}`, background: "#fff", padding: 10 }}
-            />
-          )}
-          <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13.5, color: T.inkSoft, margin: "18px 0 20px" }}>
-            Банкны аппаараа дээрх QR кодыг уншуулж төлнө үү.
+          <div style={{ border: `1px solid ${T.line}`, borderRadius: 16, padding: "24px 20px", marginBottom: 18 }}>
+            {invoice?.qrImage && (
+              <img
+                src={`data:image/png;base64,${invoice.qrImage}`}
+                alt="QPay QR"
+                style={{ width: 220, height: 220, borderRadius: 14, border: `1px solid ${T.line}`, background: "#fff", padding: 10 }}
+              />
+            )}
+            <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13.5, color: T.inkSoft, margin: "16px 0 0" }}>
+              Дээрх QR кодыг уншуулж төлбөрөө төлнө үү.
+            </div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 10 }}>
+              <span className="page-loading-spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />
+              <span style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12, color: T.inkSoft }}>Төлбөр хүлээж байна…</span>
+            </div>
           </div>
 
           {invoice?.urls?.length > 0 && (
-            <div style={{ marginBottom: 22 }}>
-              <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12, color: T.inkSoft, marginBottom: 10 }}>Эсвэл банкны аппаа сонгон шууд төлөх</div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+            <div style={{ border: `1px solid ${T.line}`, borderRadius: 16, padding: "18px 20px", marginBottom: 18 }}>
+              <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12, color: T.inkSoft, marginBottom: 14 }}>Эсвэл банкны аппаа сонгон шууд төлөх</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(72px, 1fr))", gap: 16 }}>
                 {invoice.urls.map((u) => (
                   <a key={u.name} href={u.link} style={{
-                    display: "flex", flexDirection: "column", alignItems: "center", gap: 5, textDecoration: "none", color: T.ink,
+                    display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none", color: T.ink,
                   }}>
                     <img src={u.logo} alt="" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} style={{
-                      width: 44, height: 44, borderRadius: 12, objectFit: "contain", border: `1px solid ${T.line}`, background: "#fff",
+                      width: 48, height: 48, borderRadius: 12, objectFit: "contain", border: `1px solid ${T.line}`, background: "#fff",
                     }} />
-                    <span style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 10.5, textAlign: "center", lineHeight: 1.2 }}>{u.name}</span>
+                    <span style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 11, textAlign: "center", lineHeight: 1.25 }}>{u.name}</span>
                   </a>
                 ))}
               </div>
