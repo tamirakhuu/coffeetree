@@ -81,7 +81,13 @@ export async function fetchBootstrap() {
     id: c.id, name: c.name, icon: c.icon, tileImage: c.tile_image,
     sub: subcategories.filter((s) => s.category_id === c.id).map((s) => s.name),
   }));
-  const sortedBrands = [...brands].sort((a, b) => a.name.localeCompare(b.name));
+  const BRAND_ORDER_PRIORITY = ["pomona", "bevercity", "naturetea", "taco", "daeho"];
+  const brandPriority = (name) => BRAND_ORDER_PRIORITY.indexOf(name.toLowerCase().replace(/\s+/g, ""));
+  const sortedBrands = [...brands].sort((a, b) => {
+    const pa = brandPriority(a.name), pb = brandPriority(b.name);
+    if (pa !== -1 || pb !== -1) return (pa === -1 ? 999 : pa) - (pb === -1 ? 999 : pb);
+    return a.name.localeCompare(b.name);
+  });
   return { categories: cats, brands: sortedBrands, products: products.map(shapeProduct).sort(compareProductNames) };
 }
 

@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { DataContext } from '../context/DataContext.jsx';
 import { CategoryMenu } from './CategoryMenu.jsx';
 
-const hiddenMenuBrands = new Set(['magister', 'jacks', 'jackscoffee', 'borbone', 'caffeborbone', 'starbucks', 'kalita', 'sweetpage']);
+const hiddenMenuBrands = new Set(['magister', 'jacks', 'jackscoffee', 'borbone', 'caffeborbone', 'starbucks', 'kalita', 'sweetpage', 'megacoffee', 'seoulfactory', 'sweetcup']);
 const brandMenuKey = name => (name || '').normalize('NFKD').toLowerCase().replace(/[\s'’‘`ʼ\u0300-\u036f-]/g, '');
 
 export function BrandMenu({ brands, onSelect }) {
