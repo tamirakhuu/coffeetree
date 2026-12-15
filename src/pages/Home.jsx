@@ -1,12 +1,21 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { DataContext } from "../context/DataContext.jsx";
 import { CategoryIcon } from "../components/CategoryIcon.jsx";
 import { ProductRail } from "../components/ProductRail.jsx";
 import { availableOptionTypes } from "../utils/products.js";
 import { money, formatCountdown } from "../utils/format.js";
+import { T } from "../theme.js";
 import "./Home.css";
 import { sortHomeCategories } from "../utils/homeCategories.js";
+
+const heroKicker = {
+  position: "absolute", top: 16, left: 16, zIndex: 3, display: "flex", alignItems: "center", gap: 6,
+  fontFamily: "'Ubuntu', sans-serif", fontSize: 13, fontWeight: 700, letterSpacing: "0.03em", textTransform: "uppercase",
+  color: "#fff", background: `linear-gradient(135deg, ${T.gold}, #B8862E)`,
+  boxShadow: "0 3px 12px rgba(140,106,31,0.45)",
+  padding: "8px 16px", borderRadius: 999, margin: 0, whiteSpace: "nowrap",
+};
 
 export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWish }) {
   const { categories, products } = useContext(DataContext);
@@ -42,6 +51,7 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
   return (
     <div className="home-page"><div className="home-container">
       {current && <section className="home-hero" aria-label="Онцлох бүтээгдэхүүн">
+        <p style={heroKicker}><Sparkles size={13} />Онцлох бүтээгдэхүүнүүд</p>
         <div className="home-hero-copy">
           <h1>{current ? current.name : "Өдөр бүрийн кофены таашаал"}</h1>
           {option && <div className="home-price"><strong>{money(option.price)}</strong>{option.originalPrice > option.price && <del>{money(option.originalPrice)}</del>}</div>}
