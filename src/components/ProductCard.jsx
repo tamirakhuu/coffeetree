@@ -1,7 +1,7 @@
 import React, { useContext } from "react";
 import { Heart } from "lucide-react";
 import { T } from "../theme.js";
-import { money } from "../utils/format.js";
+import { money, formatCountdown } from "../utils/format.js";
 import { DataContext } from "../context/DataContext.jsx";
 import { ProductArt } from "./ProductArt.jsx";
 import { availableOptionTypes } from "../utils/products.js";
@@ -13,6 +13,7 @@ export function ProductCard({ product, onOpen, isWished, onToggleWish, variant }
   const option = product[optionType];
   const inkCard = variant === "ink";
   const soldOut = availableOptionTypes(product).every((t) => (product[t]?.stock || 0) <= 0);
+  const countdown = product.discountEndsAt ? formatCountdown(product.discountEndsAt) : null;
   return (
     <div className="cuppa-product-card" style={{
       background: inkCard ? T.ink : "rgba(255, 255, 255, 0.98)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)",
@@ -35,7 +36,13 @@ export function ProductCard({ product, onOpen, isWished, onToggleWish, variant }
         </div>
         <div style={{ fontFamily: "'Nunito Sans', sans-serif", fontSize: 12, color: inkCard ? "rgba(255,255,255,.7)" : T.inkSoft }}>{product.origin}</div>
         <div className="cuppa-product-footer" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "auto", paddingTop: 8, gap: 6 }}>
-          <span className="cuppa-product-price" style={{ fontFamily: "'Nunito Sans', sans-serif", fontWeight: 700, fontSize: 15, color: inkCard ? T.paper : T.ink }}>{money(option.price)}</span>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <span className="cuppa-product-price" style={{ fontFamily: "'Nunito Sans', sans-serif", fontWeight: 700, fontSize: 15, color: inkCard ? T.paper : T.ink }}>
+              {money(option.price)}
+              {option.originalPrice > option.price && <del style={{ marginLeft: 6, fontWeight: 500, fontSize: 12, color: inkCard ? "rgba(255,255,255,.55)" : T.inkSoft }}>{money(option.originalPrice)}</del>}
+            </span>
+            {countdown && <span style={{ fontFamily: "'Nunito Sans', sans-serif", fontSize: 11, fontWeight: 600, color: T.cherry }}>Дуусахад: {countdown}</span>}
+          </div>
           <button className="cuppa-product-detail-btn" onClick={() => onOpen(product)} style={{
             background: soldOut ? T.line : (inkCard ? "#fff" : T.ink), color: soldOut ? T.inkSoft : (inkCard ? T.ink : "#fff"), border: "none", borderRadius: 999, padding: "7px 13px",
             fontFamily: "'Nunito Sans', sans-serif", fontSize: 12.5, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 5, flexShrink: 0,

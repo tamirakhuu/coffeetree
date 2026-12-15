@@ -14,7 +14,7 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
   const catTrack = useRef(null);
   const scrollCats = (dir) => catTrack.current?.scrollBy({ left: dir * 300, behavior: "smooth" });
   const categoryList = sortHomeCategories(categories);
-  const slides = products.filter(p => p.tag === "хямдралтай" && p.images?.length).slice(0, 6);
+  const slides = products.filter(p => p.tag === "бестселлэр" && p.images?.length).slice(0, 6);
   const [index, setIndex] = useState(0);
   const [playing] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const touch = useRef(null);
@@ -36,7 +36,7 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
     return () => clearInterval(timer);
   }, [current?.discountEndsAt]);
   const collections = [
-    { title: "Бестселлэр", tag: "бестселлэр", view: "bestseller" },
+    { title: "Хямдралтай бараанууд", tag: "хямдралтай", view: "discounts" },
     { title: "Шинэ бүтээгдэхүүн", tag: "шинэ", view: "new" },
   ];
   return (
@@ -47,7 +47,7 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
           {option && <div className="home-price"><strong>{money(option.price)}</strong>{option.originalPrice > option.price && <del>{money(option.originalPrice)}</del>}</div>}
           {countdown && <p className="home-countdown">Хямдрал дуусахад: {countdown}</p>}
           <div className="home-actions">
-            <button className="home-primary" onClick={() => setView({ name: "discounts" })}>Бүх хямдрал үзэх<ArrowRight size={17} /></button>
+            <button className="home-primary" onClick={() => setView({ name: "bestseller" })}>Бүгдийг үзэх<ArrowRight size={17} /></button>
           </div>
         </div>
         <div className="home-hero-media" onTouchStart={e => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; swiped.current = false; }}
@@ -58,8 +58,8 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
             if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { swiped.current = true; move(dx < 0 ? 1 : -1); }
             touch.current = null;
           }}>
-          {slides.length > 1 && <button className="home-side-product home-side-prev" onClick={() => move(-1)} aria-label="Өмнөх хямдралтай бараа"><img src={slides[(activeIndex - 1 + slides.length) % slides.length].images[0]} alt="" /></button>}
-          {slides.length > 1 && <button className="home-side-product home-side-next" onClick={() => move(1)} aria-label="Дараах хямдралтай бараа"><img src={slides[(activeIndex + 1) % slides.length].images[0]} alt="" /></button>}
+          {slides.length > 1 && <button className="home-side-product home-side-prev" onClick={() => move(-1)} aria-label="Өмнөх онцлох бараа"><img src={slides[(activeIndex - 1 + slides.length) % slides.length].images[0]} alt="" /></button>}
+          {slides.length > 1 && <button className="home-side-product home-side-next" onClick={() => move(1)} aria-label="Дараах онцлох бараа"><img src={slides[(activeIndex + 1) % slides.length].images[0]} alt="" /></button>}
           {current ? <button className="home-image-button" onClick={() => { if (swiped.current) { swiped.current = false; return; } onOpen(current); }} aria-label={`${current.name} үзэх`}><img src={current.images[0]} alt={current.name} className="home-product-image" fetchPriority="high" /></button> : <img src="/training-hero-latte.jpg" alt="Латте арттай кофе" className="home-welcome-image" fetchPriority="high" />}
           {slides.length > 1 && <div className="home-slide-controls">
             <button onClick={() => move(-1)} aria-label="Өмнөх бараа"><ChevronLeft size={18} /></button>

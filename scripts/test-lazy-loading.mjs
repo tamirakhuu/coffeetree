@@ -130,9 +130,10 @@ try {
   const names = ['Кофе', 'Сироп', 'Соус', 'Нунтаг', 'Бариста хэрэгсэл', 'Смүүти', 'Цай', 'Нэг удаагийн хэрэгсэл', 'Бейс', 'Эйд', 'Концентрат', 'Цэцэг, Жимс', 'Кофе шопын хэрэгсэл', 'Кофены хэрэгсэл'];
   await page.route('**/rest/v1/categories?*', route => route.fulfill({ json: names.map((name, i) => ({ id: i + 1, name, icon: 'CoffeeBean' })) }));
   await page.route('**/rest/v1/products?*', route => route.fulfill({ json: [
-    { ...product, size: '750 мл', tag: 'хямдралтай', name: 'CUPPA Coffee', unit_original_price: 25000, images: ['/cuppa-logo.png'], discount_ends_at: '2099-01-01T00:00:00Z' },
-    { ...product, id: 2, tag: 'хямдралтай', name: 'CUPPA Blend', images: ['/cuppa-logo.png'] },
+    { ...product, size: '750 мл', tag: 'бестселлэр', name: 'CUPPA Coffee', unit_original_price: 25000, images: ['/cuppa-logo.png'], discount_ends_at: '2099-01-01T00:00:00Z' },
+    { ...product, id: 2, tag: 'бестселлэр', name: 'CUPPA Blend', images: ['/cuppa-logo.png'] },
     { ...product, id: 3 }, { ...product, id: 4, tag: 'шинэ' },
+    { ...product, id: 5, tag: 'хямдралтай', name: 'CUPPA Хямдрал', unit_original_price: 30000, discount_ends_at: '2099-01-01T00:00:00Z' },
   ] }));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -158,8 +159,15 @@ try {
     assert.ok(await page.locator('.home-page').evaluate(el => el.scrollWidth <= el.clientWidth + 1), `Home overflow at ${width}px`);
     if (width === 390) await page.screenshot({ path: resolve(tmpdir(), 'cuppa-home-mobile.png'), fullPage: true });
   }
-  await page.getByRole('button', { name: 'Бүх хямдрал үзэх', exact: true }).click();
-  await page.waitForURL('**/discount');
+  const discountSection = page.locator('section[aria-labelledby="home-discounts"]');
+  await discountSection.getByText('CUPPA Хямдрал').waitFor();
+  const discountCardText = await discountSection.innerText();
+  assert.ok(discountCardText.includes('Дуусахад'), 'expected discount countdown text in Хямдралтай бараанууд rail');
+  assert.ok(discountCardText.includes('20,000₮'), 'expected discounted price in Хямдралтай бараанууд rail');
+  assert.ok(discountCardText.includes('30,000₮'), 'expected original price in Хямдралтай бараанууд rail');
+
+  await page.getByRole('button', { name: 'Бүгдийг үзэх', exact: true }).first().click();
+  await page.waitForURL('**/bestseller');
   await page.goBack();
   await page.getByRole('button', { name: 'CUPPA Coffee үзэх', exact: true }).click();
   await page.waitForURL('**/product/1');
