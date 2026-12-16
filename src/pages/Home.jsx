@@ -7,6 +7,7 @@ import { availableOptionTypes } from "../utils/products.js";
 import { money, formatCountdown } from "../utils/format.js";
 import "./Home.css";
 import { sortHomeCategories } from "../utils/homeCategories.js";
+import { displayCategoryForBranch } from "../data/branchCatalog.js";
 
 const heroKicker = {
   position: "absolute", top: 16, left: 16, zIndex: 3,
@@ -16,12 +17,12 @@ const heroKicker = {
   padding: "8px 16px", borderRadius: 999, margin: 0, whiteSpace: "nowrap",
 };
 
-export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWish }) {
+export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWish, branch }) {
   const { categories, products } = useContext(DataContext);
   const [expandedCat, setExpandedCat] = useState(null);
   const catTrack = useRef(null);
   const scrollCats = (dir) => catTrack.current?.scrollBy({ left: dir * 300, behavior: "smooth" });
-  const categoryList = sortHomeCategories(categories);
+  const categoryList = sortHomeCategories(categories).map(c => displayCategoryForBranch(c, branch));
   const slides = products.filter(p => p.tag === "бестселлэр" && p.images?.length).slice(0, 6);
   const [index, setIndex] = useState(0);
   const [playing] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -83,16 +84,18 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
           <div className="home-category-carousel" ref={catTrack}>
             {categoryList.map(c => {
               const img = c.tileImage || products.find(p => p.categoryId === c.id && p.images?.length)?.images[0];
-              const expanded = expandedCat === c.id;
+              const expanded = !c.directLink && expandedCat === c.id;
               const subs = (c.sub || []).slice(0, 5);
               return (
                 <div key={c.id} className={`home-category-photo-card${expanded ? " expanded" : ""}`}>
                   <div className={`home-category-photo-inner${expanded ? " expanded" : ""}`}
                     style={img ? { backgroundImage: `url(${img})` } : undefined}
-                    onMouseEnter={() => setExpandedCat(c.id)} onMouseLeave={() => setExpandedCat(null)}>
+                    onMouseEnter={() => { if (!c.directLink) setExpandedCat(c.id); }} onMouseLeave={() => setExpandedCat(null)}>
                     {!img && <div className="home-category-photo-fallback"><CategoryIcon icon={c.icon} size={40} color="#fff" /></div>}
                     {!expanded && <>
-                      <button className="home-category-photo-hit" onClick={() => setExpandedCat(c.id)} aria-label={c.name} />
+                      <button className="home-category-photo-hit"
+                        onClick={() => c.directLink ? setView({ name: "category", categoryId: c.id }) : setExpandedCat(c.id)}
+                        aria-label={c.name} />
                       <div className="home-category-photo-title"><span>{c.name}</span></div>
                     </>}
                     {expanded && (

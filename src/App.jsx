@@ -285,7 +285,7 @@ export default function App() {
       if (b !== "cuppa") navigate(BRANCH_ROOTS[b]);
     }} />;
   } else if (view.name === "home") {
-    body = <Home setView={setView} onOpen={openProduct} onQuickAdd={quickAdd} wishlist={wishlist} onToggleWish={toggleWish} />;
+    body = <Home setView={setView} onOpen={openProduct} onQuickAdd={quickAdd} wishlist={wishlist} onToggleWish={toggleWish} branch={branch} />;
   } else if (view.name === "category" && categoryRedirectTarget) {
     body = <PageLoading />;
   } else if (view.name === "category") {

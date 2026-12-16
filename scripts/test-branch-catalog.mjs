@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { CUPPA_CATEGORY_IDS, UP_CATEGORY_IDS, YARMAG_CATEGORY_IDS, YARMAG_BRAND_ID, productInBranch, categoryInBranch, filterForBranch } from '../src/data/branchCatalog.js';
+import { CUPPA_CATEGORY_IDS, UP_CATEGORY_IDS, YARMAG_CATEGORY_IDS, YARMAG_BRAND_ID, productInBranch, categoryInBranch, filterForBranch, displayCategoryForBranch } from '../src/data/branchCatalog.js';
 
 // Pomona item in a UP category (6 = Бариста хэрэгсэл) stays out of UP, shows in CUPPA and Яармаг.
 const saucePump = { categoryId: 6, brandId: YARMAG_BRAND_ID };
@@ -38,5 +38,29 @@ const scoped = filterForBranch({
 }, 'up');
 assert.deepEqual(scoped.categories.map(c => c.id), [9]);
 assert.deepEqual(scoped.products, [upKettle]);
+
+// displayCategoryForBranch: Яармаг-specific tile name/subcategory trims (cuppa/up are untouched).
+const coffeeCat = { id: 1, name: 'Кофе', sub: ['Шош', 'Нунтагласан'] };
+assert.deepEqual(displayCategoryForBranch(coffeeCat, 'cuppa'), coffeeCat);
+assert.deepEqual(displayCategoryForBranch(coffeeCat, 'yarmag'), { ...coffeeCat, directLink: true });
+
+const syrupCat = { id: 3, name: 'Сироп', sub: ['Ваниль', 'Сахаргүй сироп', 'Карамель'] };
+assert.deepEqual(displayCategoryForBranch(syrupCat, 'yarmag').sub, ['Ваниль', 'Карамель']);
+
+const sauceCat = { id: 4, name: 'Соус', sub: ['Шоколад'] };
+assert.deepEqual(displayCategoryForBranch(sauceCat, 'yarmag'), sauceCat);
+
+const powderCat = { id: 5, name: 'Нунтаг', sub: ['Матча'] };
+assert.deepEqual(displayCategoryForBranch(powderCat, 'yarmag'), powderCat);
+
+const smoothieCat = { id: 8, name: 'Smoothie / Base', sub: ['Base'] };
+const smoothieYarmag = displayCategoryForBranch(smoothieCat, 'yarmag');
+assert.equal(smoothieYarmag.name, 'Smoothie');
+assert.deepEqual(smoothieYarmag.sub, []);
+
+const adePulpCat = { id: 21, name: 'Ade / Pulp', sub: ['Ade', 'Pulp'] };
+const adePulpYarmag = displayCategoryForBranch(adePulpCat, 'yarmag');
+assert.equal(adePulpYarmag.name, 'Pulp');
+assert.deepEqual(adePulpYarmag.sub, ['Pulp']);
 
 console.log('PASS branchCatalog filtering rules');

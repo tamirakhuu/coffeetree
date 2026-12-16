@@ -23,3 +23,25 @@ export function filterForBranch({ categories, products }, branch) {
     products: products.filter((p) => productInBranch(p, branch)),
   };
 }
+
+const YARMAG_CATEGORY_DISPLAY = {
+  1: { directLink: true }, // Кофе: no subcategory drill-down, tap goes straight into the category
+  3: { excludeSub: ["Сахаргүй сироп"] },
+  8: { name: "Smoothie", excludeSub: ["base"] },
+  21: { name: "Pulp", excludeSub: ["Ade"] },
+};
+
+const normalizeSub = (s) => (s || "").trim().toLowerCase();
+
+export function displayCategoryForBranch(category, branch) {
+  const override = branch === "yarmag" ? YARMAG_CATEGORY_DISPLAY[category.id] : null;
+  if (!override) return category;
+  return {
+    ...category,
+    ...(override.name ? { name: override.name } : null),
+    ...(override.excludeSub
+      ? { sub: (category.sub || []).filter((s) => !override.excludeSub.some((ex) => normalizeSub(ex) === normalizeSub(s))) }
+      : null),
+    ...(override.directLink ? { directLink: true } : null),
+  };
+}
