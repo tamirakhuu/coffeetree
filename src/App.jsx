@@ -4,7 +4,7 @@ import { ShieldAlert } from "lucide-react";
 import { fetchBootstrap, submitOrder, computeLineTotal, revertExpiredDiscount, createQpayInvoice } from "./api.js";
 import { supabase } from "./supabaseClient.js";
 import { T, FONT_IMPORT, primaryBtn } from "./theme.js";
-import { slugify, viewFromLocation, pathForView, branchFromPath, BRANCH_ROOTS } from "./routing.js";
+import { slugify, viewFromLocation, pathForView, branchFromPath, BRANCH_ROOTS, BRANCH_OPTIONS } from "./routing.js";
 import { filterForBranch, categoryInBranch } from "./data/branchCatalog.js";
 import { DataContext } from "./context/DataContext.jsx";
 import { Toast } from "./components/Toast.jsx";
@@ -80,6 +80,13 @@ export default function App() {
   const [toast, setToast] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
   const [branchChosen, setBranchChosen] = useState(() => !!localStorage.getItem("cuppa:branch:chosen"));
+  const handleSwitchBranch = (target) => {
+    if (target === branch) return;
+    localStorage.setItem("cuppa:branch:chosen", target);
+    setBranchChosen(true);
+    navigate(BRANCH_ROOTS[target]);
+    flash(`${BRANCH_OPTIONS.find((o) => o.branch === target)?.label} дэлгүүр рүү шиллээ`);
+  };
 
   const MIN_LOADING_MS = 1500;
   const pendingLoads = useRef(new Set());
@@ -327,7 +334,7 @@ export default function App() {
       <div style={{ background: T.paper, minHeight: "100vh", display: "flex", flexDirection: "column", fontFamily: "'Ubuntu', sans-serif" }}>
         <style>{FONT_IMPORT}</style>
         <Header setView={setView} cartCount={cartCount} wishCount={wishlist.length}
-          onOpenCart={() => setCartOpen(true)} onSearch={handleSearch} />
+          onOpenCart={() => setCartOpen(true)} onSearch={handleSearch} branch={branch} onSwitchBranch={handleSwitchBranch} />
         <main style={{ flex: 1 }}><Suspense fallback={<PageLoading />}>{body}</Suspense></main>
         <Footer setView={setView} transparent={view.name === "training"} />
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} cart={cart} updateQty={updateQty} removeItem={removeItem} subtotal={subtotal} onCheckout={handleCheckout} onQuickAdd={quickAdd} />

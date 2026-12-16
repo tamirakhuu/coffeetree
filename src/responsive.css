@@ -89,6 +89,9 @@ html {
   .cuppa-hamburger {
     display: flex !important;
   }
+  .cuppa-branch-switcher {
+    display: none !important;
+  }
 
   .cuppa-hero-cta { margin-top: 24px !important; }
 

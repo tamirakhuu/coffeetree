@@ -5,6 +5,12 @@ export function slugify(str) {
 }
 
 export const BRANCH_ROOTS = { cuppa: "/", up: "/up", yarmag: "/yarmag" };
+export const BRANCH_LABELS = { cuppa: "CUPPA", up: "UP", yarmag: "Яармаг" };
+export const BRANCH_OPTIONS = [
+  { branch: "cuppa", label: "CUPPA" },
+  { branch: "up", label: "UP" },
+  { branch: "yarmag", label: "CUPPA Яармаг" },
+];
 
 export function branchFromPath(pathname) {
   if (pathname === "/up" || pathname.startsWith("/up/")) return "up";

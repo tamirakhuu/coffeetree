@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { X, ChevronDown, ChevronRight, Star, GraduationCap } from "lucide-react";
+import { X, ChevronDown, ChevronRight, Star, GraduationCap, Store, Check } from "lucide-react";
 import { ScanBox } from './ScanBox.jsx';
 import { CategoryIcon } from "./CategoryIcon.jsx";
 import "./MobileDrawer.css";
 import { CategoryMenu } from "./CategoryMenu.jsx";
 import { BrandMenu } from "./BrandMenu.jsx";
+import { BRANCH_OPTIONS } from "../routing.js";
 
-export function MobileDrawer({ open, onClose, categories, brands, onGoCategory, onGoBrand, setView }) {
+export function MobileDrawer({ open, onClose, categories, brands, onGoCategory, onGoBrand, setView, branch, onSwitchBranch }) {
   const [section, setSection] = useState("products");
   const panel = useRef(null);
   const close = useRef(onClose);
@@ -50,6 +51,15 @@ export function MobileDrawer({ open, onClose, categories, brands, onGoCategory, 
           <button onClick={() => go(() => setView({ name: "training" }))}><GraduationCap size={19} /><span>Сургалт</span><ChevronRight size={16} /></button>
           <button onClick={() => go(() => setView({ name: "order-status" }))}><ScanBox size={19} /><span>Захиалга хянах</span><ChevronRight size={16} /></button>
         </div>
+        {branch && onSwitchBranch && (
+          <div className="mobile-menu-shortcuts">
+            {BRANCH_OPTIONS.map(({ branch: b, label }) => (
+              <button key={b} onClick={() => go(() => onSwitchBranch(b))} aria-current={b === branch ? "true" : undefined}>
+                <Store size={19} /><span>{label}</span>{b === branch ? <Check size={16} /> : <ChevronRight size={16} />}
+              </button>
+            ))}
+          </div>
+        )}
         <section className="mobile-menu-section">
           <button className="mobile-menu-heading" aria-expanded={section === "products"} aria-controls="mobile-menu-products" onClick={() => toggle("products")}>
             Бүтээгдэхүүн <ChevronDown size={18} />
