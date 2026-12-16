@@ -5,7 +5,7 @@ import { fetchBootstrap, submitOrder, computeLineTotal, revertExpiredDiscount, c
 import { supabase } from "./supabaseClient.js";
 import { T, FONT_IMPORT, primaryBtn } from "./theme.js";
 import { slugify, viewFromLocation, pathForView, branchFromPath, BRANCH_ROOTS } from "./routing.js";
-import { filterForBranch } from "./data/branchCatalog.js";
+import { filterForBranch, categoryInBranch } from "./data/branchCatalog.js";
 import { DataContext } from "./context/DataContext.jsx";
 import { Toast } from "./components/Toast.jsx";
 import { ScrollToTopButton } from "./components/ScrollToTopButton.jsx";
@@ -55,6 +55,14 @@ export default function App() {
   };
   const [cart, setCart] = useState(() => loadJSON(cartKey(branch)));
   const [wishlist, setWishlist] = useState(() => loadJSON(wishlistKey(branch)));
+  const categoryRedirectTarget = view.name === "category" && !categoryInBranch(view.categoryId, branch)
+    ? (categoryInBranch(view.categoryId, "cuppa") ? "cuppa" : categoryInBranch(view.categoryId, "up") ? "up" : null)
+    : null;
+  useEffect(() => {
+    if (categoryRedirectTarget) {
+      navigate(pathForView({ name: "category", categoryId: view.categoryId }, data.brands, categoryRedirectTarget), { replace: true });
+    }
+  }, [categoryRedirectTarget, view.categoryId, data.brands]);
   const prevBranchRef = useRef(branch);
   useEffect(() => {
     if (prevBranchRef.current !== branch) {
@@ -278,6 +286,8 @@ export default function App() {
     }} />;
   } else if (view.name === "home") {
     body = <Home setView={setView} onOpen={openProduct} onQuickAdd={quickAdd} wishlist={wishlist} onToggleWish={toggleWish} />;
+  } else if (view.name === "category" && categoryRedirectTarget) {
+    body = <PageLoading />;
   } else if (view.name === "category") {
     body = <CategoryPage categoryId={view.categoryId} brandFilter={brandFilter} setBrandFilter={setBrandFilter}
       subFilter={subFilter} setSubFilter={setSubFilter} sortBy={sortBy} setSortBy={setSortBy}

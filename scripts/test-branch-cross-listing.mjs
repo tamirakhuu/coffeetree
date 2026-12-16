@@ -74,6 +74,21 @@ try {
 
   assert.deepEqual(errors, [], 'no runtime errors');
   console.log('PASS cross-branch cart/checkout/brand/wishlist visibility for off-branch items reached via direct links');
+
+  // A bare, old-bookmarked /category/:id link for a category that actually belongs to UP must redirect there instead of 404ing.
+  await page.goto(base + '/category/9');
+  await page.waitForURL('**/up/category/9');
+  assert.ok(!(await page.locator('main').innerText()).includes('Ангилал олдсонгүй'), 'off-branch category link must redirect, not 404');
+  assert.match(await page.locator('main').innerText(), /Test Tea/, 'redirected category page must show the UP product');
+
+  // Conversely, a /up/category/:id link for a CUPPA category must redirect back to the bare prefix.
+  await page.goto(base + '/up/category/1');
+  await page.waitForURL(url => new URL(url).pathname === '/category/1');
+  assert.ok(!(await page.locator('main').innerText()).includes('Ангилал олдсонгүй'), 'off-branch category link must redirect, not 404');
+  assert.match(await page.locator('main').innerText(), /Test Coffee/, 'redirected category page must show the CUPPA product');
+
+  assert.deepEqual(errors, [], 'no runtime errors');
+  console.log('PASS off-branch /category/:id links redirect to the correct branch instead of 404ing');
 } finally {
   await browser?.close();
   await new Promise(r => server.close(r));
