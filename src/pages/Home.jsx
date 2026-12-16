@@ -77,15 +77,6 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
           </div>}
         </div>
       </section>}
-      {collections.map(collection => {
-        const items = products.filter(p => p.tag === collection.tag).sort((a, b) =>
-          ((Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)) || Number(b.id) - Number(a.id));
-        return <section className={`home-section${collection.view === "new" ? " home-section-gray" : ""}`} key={collection.view} aria-labelledby={`home-${collection.view}`}>
-          <div className="home-section-heading"><div><h2 id={`home-${collection.view}`}>{collection.title}</h2></div><button className="home-text-link" onClick={() => setView({ name: collection.view })}>Бүгдийг үзэх <ArrowRight size={16} /></button></div>
-          <ProductRail items={items} onOpen={onOpen} onQuickAdd={onQuickAdd} wishlist={wishlist} onToggleWish={onToggleWish} />
-          {!items.length && <p className="home-empty">Одоогоор бүтээгдэхүүн нэмэгдээгүй байна.</p>}
-        </section>;
-      })}
       <section className="home-section home-section-gray" id="home-categories" aria-labelledby="home-categories-title">
         <div className="home-section-heading"><div><h2 id="home-categories-title">Барааны ангилал</h2></div></div>
         <div className="home-category-carousel-wrap">
@@ -127,6 +118,15 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
           </div>
         </div>
       </section>
+      {collections.map(collection => {
+        const items = products.filter(p => p.tag === collection.tag).sort((a, b) =>
+          ((Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)) || Number(b.id) - Number(a.id));
+        return <section className={`home-section${collection.view === "new" ? " home-section-gray" : ""}`} key={collection.view} aria-labelledby={`home-${collection.view}`}>
+          <div className="home-section-heading"><div><h2 id={`home-${collection.view}`}>{collection.title}</h2></div><button className="home-text-link" onClick={() => setView({ name: collection.view })}>Бүгдийг үзэх <ArrowRight size={16} /></button></div>
+          <ProductRail items={items} onOpen={onOpen} onQuickAdd={onQuickAdd} wishlist={wishlist} onToggleWish={onToggleWish} />
+          {!items.length && <p className="home-empty">Одоогоор бүтээгдэхүүн нэмэгдээгүй байна.</p>}
+        </section>;
+      })}
     </div></div>
   );
 }
