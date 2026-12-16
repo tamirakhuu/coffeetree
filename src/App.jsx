@@ -198,7 +198,7 @@ export default function App() {
         const gift = pumpIds.delete(item.productId) ? 'Syrup pump үнэгүй: энэ төрлийн нийт захиалгад 1 ширхэг' : '';
         return { ...item, note: [note, gift].filter(Boolean).join(' · ') };
       });
-      const { orderNumber, subtotal, deliveryFee } = await submitOrder({ form, cart: orderCart, products: data.products, requestId });
+      const { orderNumber, subtotal, deliveryFee } = await submitOrder({ form, cart: orderCart, products: data.products, requestId, branch });
       setOrderNumber(orderNumber);
       fetchBootstrap().then(setData).catch(error => console.warn('Stock refresh failed', error));
       setCart([]);

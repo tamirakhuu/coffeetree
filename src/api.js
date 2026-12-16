@@ -91,7 +91,7 @@ export async function fetchBootstrap() {
   return { categories: cats, brands: sortedBrands, products: products.map(shapeProduct).sort(compareProductNames) };
 }
 
-export async function submitOrder({ form, cart, products, requestId }) {
+export async function submitOrder({ form, cart, products, requestId, branch }) {
   const validItems = cart
     .map((item) => ({ item, product: products.find((x) => x.id === item.productId) }))
     .filter(({ product }) => product);
@@ -116,6 +116,7 @@ export async function submitOrder({ form, cart, products, requestId }) {
     p_khoroo: isDelivery && form.district && form.district !== "Орон нутаг" ? form.khoroo || null : null,
     p_location_lat: isDelivery ? form.location?.lat ?? null : null,
     p_location_lng: isDelivery ? form.location?.lng ?? null : null,
+    p_branch: branch,
   });
   if (error) throw new Error(error.message);
   return data;
