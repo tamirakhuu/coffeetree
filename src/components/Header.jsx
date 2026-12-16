@@ -48,7 +48,8 @@ export function ProductsMegaMenu({ categories, brands, activeCat, setActiveCat, 
 }
 
 export function Header({ setView, cartCount, wishCount, onOpenCart, onSearch, branch, onSwitchBranch }) {
-  const { categories, brands } = useContext(DataContext);
+  const { categories, brands, products } = useContext(DataContext);
+  const brandsInBranch = brands.filter((b) => products.some((p) => p.brandId === b.id));
   const [q, setQ] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -147,7 +148,7 @@ export function Header({ setView, cartCount, wishCount, onOpenCart, onSearch, br
           </div>
 
           {menuOpen && (
-            <ProductsMegaMenu categories={categories} brands={brands} section={menuOpen}
+            <ProductsMegaMenu categories={categories} brands={brandsInBranch} section={menuOpen}
               activeCat={activeCat} setActiveCat={setActiveCat} onGoCategory={goCategory} onGoBrand={goBrand}
               left={menuLeft} />
           )}
@@ -183,7 +184,7 @@ export function Header({ setView, cartCount, wishCount, onOpenCart, onSearch, br
       </div>
     </header>
     <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)}
-      categories={categories} brands={brands} onGoCategory={goCategory} onGoBrand={goBrand} setView={setView} />
+      categories={categories} brands={brandsInBranch} onGoCategory={goCategory} onGoBrand={goBrand} setView={setView} />
     </>
   );
 }
