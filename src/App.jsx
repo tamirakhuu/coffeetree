@@ -80,13 +80,6 @@ export default function App() {
   const [toast, setToast] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
   const [branchChosen, setBranchChosen] = useState(() => !!localStorage.getItem("cuppa:branch:chosen"));
-  const handleSwitchBranch = (target) => {
-    if (target === branch) return;
-    if (cart.length && !window.confirm("Салбар солиход одоогийн сагс хадгалагдана. Үргэлжлүүлэх үү?")) return;
-    localStorage.setItem("cuppa:branch:chosen", target);
-    setBranchChosen(true);
-    navigate(BRANCH_ROOTS[target]);
-  };
 
   const MIN_LOADING_MS = 1500;
   const pendingLoads = useRef(new Set());
@@ -334,7 +327,7 @@ export default function App() {
       <div style={{ background: T.paper, minHeight: "100vh", display: "flex", flexDirection: "column", fontFamily: "'Ubuntu', sans-serif" }}>
         <style>{FONT_IMPORT}</style>
         <Header setView={setView} cartCount={cartCount} wishCount={wishlist.length}
-          onOpenCart={() => setCartOpen(true)} onSearch={handleSearch} branch={branch} onSwitchBranch={handleSwitchBranch} />
+          onOpenCart={() => setCartOpen(true)} onSearch={handleSearch} />
         <main style={{ flex: 1 }}><Suspense fallback={<PageLoading />}>{body}</Suspense></main>
         <Footer setView={setView} transparent={view.name === "training"} />
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} cart={cart} updateQty={updateQty} removeItem={removeItem} subtotal={subtotal} onCheckout={handleCheckout} onQuickAdd={quickAdd} />

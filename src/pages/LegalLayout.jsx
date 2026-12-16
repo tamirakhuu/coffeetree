@@ -25,10 +25,6 @@ export function LegalLayout({ children }) {
   const navigate = useNavigate();
   const branch = localStorage.getItem("cuppa:branch:chosen") || "cuppa";
   const toHome = () => navigate(BRANCH_ROOTS[branch] || "/");
-  const onSwitchBranch = (target) => {
-    localStorage.setItem("cuppa:branch:chosen", target);
-    navigate(BRANCH_ROOTS[target] || "/");
-  };
   const [data, setData] = useState({ categories: [], brands: [], products: [] });
   const goToView = (view) => navigate(pathForView(view, data.brands, branch));
   useEffect(() => { fetchBootstrap().then(setData).catch(() => {}); }, []);
@@ -36,7 +32,7 @@ export function LegalLayout({ children }) {
     <DataContext.Provider value={data}>
       <div style={{ background: T.paper, minHeight: "100vh", display: "flex", flexDirection: "column" }}>
         <Header setView={goToView} cartCount={0} wishCount={0}
-          onOpenCart={toHome} onSearch={toHome} branch={branch} onSwitchBranch={onSwitchBranch} />
+          onOpenCart={toHome} onSearch={toHome} />
         <main style={{ flex: 1 }}>
           <div style={{ maxWidth: 760, margin: "0 auto", padding: "60px 20px 100px" }}>
             {children}

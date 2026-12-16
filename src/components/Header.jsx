@@ -7,7 +7,6 @@ import { T, sideLabel, iconBtnStyle } from "../theme.js";
 import { CategoryIcon } from "./CategoryIcon.jsx";
 import { X, ShoppingBag, Heart, Search, ChevronDown, Menu } from "lucide-react";
 import { DataContext } from "../context/DataContext.jsx";
-import { BRANCH_LABELS } from "../routing.js";
 
 export const NavButton = React.forwardRef(function NavButton({ onClick, active, children, ...props }, ref) {
   return (
@@ -47,7 +46,7 @@ export function ProductsMegaMenu({ categories, brands, activeCat, setActiveCat, 
   );
 }
 
-export function Header({ setView, cartCount, wishCount, onOpenCart, onSearch, branch, onSwitchBranch }) {
+export function Header({ setView, cartCount, wishCount, onOpenCart, onSearch }) {
   const { categories, brands, products } = useContext(DataContext);
   const brandsInBranch = brands.filter((b) => products.some((p) => p.brandId === b.id));
   const [q, setQ] = useState("");
@@ -55,7 +54,6 @@ export function Header({ setView, cartCount, wishCount, onOpenCart, onSearch, br
   const [menuOpen, setMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeCat, setActiveCat] = useState(null);
-  const [branchMenuOpen, setBranchMenuOpen] = useState(false);
   const navRef = useRef(null);
   const menuTriggerRef = useRef(null);
   const brandTriggerRef = useRef(null);
@@ -103,33 +101,6 @@ export function Header({ setView, cartCount, wishCount, onOpenCart, onSearch, br
         <div className="cuppa-logo" onClick={() => setView({ name: "home" })} style={{ cursor: "pointer", display: "flex", alignItems: "center" }}>
           <img src="/cuppa-logo.png" alt="CUPPA" style={{ height: 26, display: "block" }} />
         </div>
-
-        {branch && onSwitchBranch && (
-          <div style={{ position: "relative" }}>
-            <button onClick={() => setBranchMenuOpen((v) => !v)} aria-label="Салбар сэлгэх" aria-expanded={branchMenuOpen} style={{
-              display: "flex", alignItems: "center", gap: 4, background: "rgba(255,255,255,0.08)", border: "none",
-              color: T.cream, fontFamily: "'Ubuntu', sans-serif", fontSize: 13, fontWeight: 600, padding: "7px 10px",
-              borderRadius: 999, cursor: "pointer", whiteSpace: "nowrap",
-            }}>
-              {BRANCH_LABELS[branch]} <ChevronDown size={13} style={{ transform: branchMenuOpen ? "rotate(180deg)" : "none", transition: "transform .25s" }} />
-            </button>
-            {branchMenuOpen && (
-              <div style={{
-                position: "absolute", top: "calc(100% + 8px)", left: 0, background: T.card, border: `1px solid ${T.line}`,
-                borderRadius: 12, padding: 6, display: "flex", flexDirection: "column", gap: 2, boxShadow: "0 24px 50px rgba(0,0,0,.35)",
-                zIndex: 120, minWidth: 140,
-              }}>
-                {[["cuppa", "CUPPA"], ["up", "UP"], ["yarmag", "CUPPA Яармаг"]].map(([b, label]) => (
-                  <button key={b} onClick={() => { setBranchMenuOpen(false); onSwitchBranch(b); }} style={{
-                    display: "block", width: "100%", textAlign: "left", background: b === branch ? "#E4E1DC" : "transparent",
-                    color: T.ink, border: "none", borderRadius: 8, padding: "8px 10px", fontFamily: "'Ubuntu', sans-serif",
-                    fontSize: 13.5, cursor: "pointer",
-                  }}>{label}</button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
 
         <nav ref={navRef} className="cuppa-nav" style={{ position: "relative", flex: 1 }}>
           <button className="cuppa-hamburger" onClick={() => setDrawerOpen(true)} aria-label="Цэс" style={iconBtnStyle}>

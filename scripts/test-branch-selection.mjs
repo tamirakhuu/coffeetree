@@ -49,26 +49,20 @@ try {
   await page.locator('main').waitFor();
   assert.equal(await page.getByRole('button', { name: 'UP сонгох' }).count(), 0, 'splash must not reappear once a branch was chosen');
 
+  // The header must never offer a way to switch branches (removed: confused customers about which store they were in).
   await page.goto(base + '/up');
   await page.locator('main').waitFor();
-  await page.getByRole('button', { name: 'Салбар сэлгэх' }).click();
-  await page.getByRole('button', { name: 'CUPPA Яармаг', exact: true }).click();
-  await page.waitForURL('**/yarmag');
+  assert.equal(await page.getByRole('button', { name: 'Салбар сэлгэх' }).count(), 0, 'header must not have a branch switcher');
 
   await page.goto(base + '/yarmag/product/1');
   await page.locator('main h1').waitFor();
   await page.getByRole('button', { name: /Сагслах/ }).click();
   assert.notEqual(await page.evaluate(() => localStorage.getItem('cuppa:cart:guest:yarmag')), null, 'product add must land in the yarmag-scoped cart');
+  assert.equal(await page.getByRole('button', { name: 'Салбар сэлгэх' }).count(), 0, 'header must not have a branch switcher on any branch page');
 
-  page.once('dialog', dialog => dialog.dismiss());
-  await page.getByRole('button', { name: 'Салбар сэлгэх' }).click();
-  await page.getByRole('button', { name: 'CUPPA', exact: true }).click();
-  await page.waitForTimeout(200);
-  assert.ok(page.url().includes('/yarmag'), 'cancelling the switch-branch confirm must not navigate away');
-  assert.notEqual(await page.evaluate(() => localStorage.getItem('cuppa:cart:guest:yarmag')), null, 'cart must survive a cancelled branch switch');
   assert.deepEqual(errors, [], 'no runtime errors');
 
-  console.log('PASS branch selector splash and switcher');
+  console.log('PASS branch selector splash, with no header branch switcher');
 } finally {
   await browser?.close();
   await new Promise(r => server.close(r));
