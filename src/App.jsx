@@ -205,7 +205,7 @@ export default function App() {
   const openProduct = (p) => setView({ name: "product", productId: p.id });
   const backFromProduct = () => {
     if (location.key !== "default") navigate(-1);
-    else navigate("/");
+    else navigate(BRANCH_ROOTS[branch]);
   };
   const handleSearch = (q) => setView({ name: "search", query: q });
   const handleCheckout = () => {

@@ -4,7 +4,7 @@ import { Header } from "../components/Header.jsx";
 import { Footer } from "../components/Footer.jsx";
 import { T } from "../theme.js";
 import { DataContext } from "../context/DataContext.jsx";
-import { pathForView } from "../routing.js";
+import { pathForView, BRANCH_ROOTS } from "../routing.js";
 import { fetchBootstrap } from "../api.js";
 
 export const legal = {
@@ -23,15 +23,20 @@ export const legal = {
 
 export function LegalLayout({ children }) {
   const navigate = useNavigate();
-  const toHome = () => navigate("/");
+  const branch = localStorage.getItem("cuppa:branch:chosen") || "cuppa";
+  const toHome = () => navigate(BRANCH_ROOTS[branch] || "/");
+  const onSwitchBranch = (target) => {
+    localStorage.setItem("cuppa:branch:chosen", target);
+    navigate(BRANCH_ROOTS[target] || "/");
+  };
   const [data, setData] = useState({ categories: [], brands: [], products: [] });
-  const goToView = (view) => navigate(pathForView(view, data.brands));
+  const goToView = (view) => navigate(pathForView(view, data.brands, branch));
   useEffect(() => { fetchBootstrap().then(setData).catch(() => {}); }, []);
   return (
     <DataContext.Provider value={data}>
       <div style={{ background: T.paper, minHeight: "100vh", display: "flex", flexDirection: "column" }}>
         <Header setView={goToView} cartCount={0} wishCount={0}
-          onOpenCart={toHome} onSearch={toHome} />
+          onOpenCart={toHome} onSearch={toHome} branch={branch} onSwitchBranch={onSwitchBranch} />
         <main style={{ flex: 1 }}>
           <div style={{ maxWidth: 760, margin: "0 auto", padding: "60px 20px 100px" }}>
             {children}
