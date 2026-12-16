@@ -42,6 +42,12 @@ try {
   const { rows: defaultRows } = await db.query('select branch from orders where order_number = $1', [r2.orderNumber]);
   assert.equal(defaultRows[0].branch, 'cuppa', 'omitted p_branch must default to cuppa, not null');
 
+  await assert.rejects(
+    () => submitWithBranch('bogus'),
+    /violates check constraint|orders_branch_check/,
+    'an invalid branch value must be rejected by a check constraint, not silently stored'
+  );
+
   console.log('PASS submit_order stores and defaults branch');
 } catch (error) {
   console.error(error.message, error.where || '', error.detail || '', error.position || '');

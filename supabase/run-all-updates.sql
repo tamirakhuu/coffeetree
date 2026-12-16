@@ -82,6 +82,12 @@ alter table products add column if not exists box_original_price numeric;
 alter table orders add column if not exists delivery_method text default 'pickup';
 alter table orders add column if not exists delivery_fee numeric default 0;
 alter table orders add column if not exists branch text not null default 'cuppa';
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'orders_branch_check') then
+    alter table orders add constraint orders_branch_check
+      check (branch in ('cuppa','up','yarmag'));
+  end if;
+end $$;
 
 insert into storage.buckets (id, name, public)
 values ('product-images', 'product-images', true)
