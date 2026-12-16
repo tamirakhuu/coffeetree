@@ -42,12 +42,21 @@ export default function App() {
   const branch = branchFromPath(location.pathname);
   const setView = (v) => navigate(pathForView(v, data.brands, branch));
   const scopedData = useMemo(() => ({ ...data, ...filterForBranch(data, branch) }), [data, branch]);
-  const [cart, setCart] = useState(() => {
-    try { const raw = localStorage.getItem("cuppa:cart:guest"); return raw ? JSON.parse(raw) : []; } catch (e) { return []; }
-  });
-  const [wishlist, setWishlist] = useState(() => {
-    try { const raw = localStorage.getItem("cuppa:wishlist:guest"); return raw ? JSON.parse(raw) : []; } catch (e) { return []; }
-  });
+  const cartKey = (b) => b === "cuppa" ? "cuppa:cart:guest" : `cuppa:cart:guest:${b}`;
+  const wishlistKey = (b) => b === "cuppa" ? "cuppa:wishlist:guest" : `cuppa:wishlist:guest:${b}`;
+  const loadJSON = (key) => {
+    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : []; } catch (e) { return []; }
+  };
+  const [cart, setCart] = useState(() => loadJSON(cartKey(branch)));
+  const [wishlist, setWishlist] = useState(() => loadJSON(wishlistKey(branch)));
+  const prevBranchRef = useRef(branch);
+  useEffect(() => {
+    if (prevBranchRef.current !== branch) {
+      setCart(loadJSON(cartKey(branch)));
+      setWishlist(loadJSON(wishlistKey(branch)));
+      prevBranchRef.current = branch;
+    }
+  }, [branch]);
   const [cartOpen, setCartOpen] = useState(false);
   const [qpayInvoice, setQpayInvoice] = useState(null);
   const [orderTotal, setOrderTotal] = useState(0);
@@ -135,11 +144,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("cuppa:cart:guest", JSON.stringify(cart));
-  }, [cart]);
+    localStorage.setItem(cartKey(branch), JSON.stringify(cart));
+  }, [cart, branch]);
   useEffect(() => {
-    localStorage.setItem("cuppa:wishlist:guest", JSON.stringify(wishlist));
-  }, [wishlist]);
+    localStorage.setItem(wishlistKey(branch), JSON.stringify(wishlist));
+  }, [wishlist, branch]);
   useEffect(() => {
     setBrandFilter(view.brandId ? [view.brandId] : []);
     setSubFilter(null);
