@@ -34,6 +34,9 @@ const NewProductsPage = lazyPage(() => import("./pages/NewProductsPage.jsx"));
 const DiscountsPage = lazyPage(() => import("./pages/DiscountsPage.jsx"));
 const BranchSelect = lazyPage(() => import("./pages/BranchSelect.jsx"));
 
+// Vercel дээр VITE_SITE_CLOSED=true тохируулаад Redeploy хийхэд бүх хуудас энэ мэдэгдлээр солигдоно; git push шаардахгүй.
+const SITE_CLOSED = import.meta.env.VITE_SITE_CLOSED === "true";
+
 export default function App() {
   const [data, setData] = useState({ categories: [], brands: [], products: [] });
   const [dataStatus, setDataStatus] = useState("loading");
@@ -85,7 +88,7 @@ export default function App() {
     localStorage.setItem("cuppa:branch:chosen", target);
     setBranchChosen(true);
     navigate(BRANCH_ROOTS[target]);
-    flash(`${BRANCH_OPTIONS.find((o) => o.branch === target)?.label} дэлгүүр рүү шиллээ`);
+    flash(`${BRANCH_OPTIONS.find((o) => o.branch === target)?.label} дэлгүүр рүү шилжлээ`);
   };
 
   const MIN_LOADING_MS = 1500;
@@ -254,6 +257,20 @@ export default function App() {
         `}</style>
 
         <img src="/cuppa-logo1.png" alt="CUPPA" style={{ height: 170, animation: "cuppa-breathe 3.2s ease-in-out infinite" }} />
+      </div>
+    );
+  }
+  if (SITE_CLOSED) {
+    return (
+      <div style={{ minHeight: "100vh", background: T.paper, display: "flex", alignItems: "center", justifyContent: "center", padding: 30, textAlign: "center" }}>
+        <style>{FONT_IMPORT}</style>
+        <div style={{ maxWidth: 440 }}>
+          <img src="/cuppa-logo1.png" alt="CUPPA" style={{ height: 70, marginBottom: 18 }} />
+          <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 20, fontWeight: 700, color: T.ink, marginBottom: 10 }}>Сайт түр хугацаагаар зогссон байна</div>
+          <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 14, color: T.inkSoft, lineHeight: 1.6 }}>
+            Бид техникийн бэлтгэл хийж байгаа тул одоогоор шинэ захиалга авахгүй байна. Удахгүй дахин нээгдэнэ. Ойлгож хүлээцтэй хандсанд баярлалаа.
+          </div>
+        </div>
       </div>
     );
   }
