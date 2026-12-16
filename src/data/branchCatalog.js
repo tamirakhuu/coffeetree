@@ -1,10 +1,12 @@
 export const CUPPA_CATEGORY_IDS = [1, 3, 4, 5, 8, 21, 23, 19];
 export const UP_CATEGORY_IDS = [9, 6, 24, 25];
+export const YARMAG_CATEGORY_IDS = [1, 3, 4, 5, 8, 21];
 export const YARMAG_BRAND_ID = 1;
 
 export function categoryInBranch(categoryId, branch) {
   if (branch === "up") return UP_CATEGORY_IDS.includes(categoryId);
   if (branch === "cuppa") return CUPPA_CATEGORY_IDS.includes(categoryId);
+  if (branch === "yarmag") return YARMAG_CATEGORY_IDS.includes(categoryId);
   return false;
 }
 

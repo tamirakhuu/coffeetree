@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { CUPPA_CATEGORY_IDS, UP_CATEGORY_IDS, YARMAG_BRAND_ID, productInBranch, categoryInBranch, filterForBranch } from '../src/data/branchCatalog.js';
+import { CUPPA_CATEGORY_IDS, UP_CATEGORY_IDS, YARMAG_CATEGORY_IDS, YARMAG_BRAND_ID, productInBranch, categoryInBranch, filterForBranch } from '../src/data/branchCatalog.js';
 
 // Pomona item in a UP category (6 = Бариста хэрэгсэл) stays out of UP, shows in CUPPA and Яармаг.
 const saucePump = { categoryId: 6, brandId: YARMAG_BRAND_ID };
@@ -21,11 +21,15 @@ assert.deepEqual(['cuppa', 'up', 'yarmag'].map(b => productInBranch(orphan, b)),
 const orphanPomona = { categoryId: 999, brandId: YARMAG_BRAND_ID };
 assert.deepEqual(['cuppa', 'up', 'yarmag'].map(b => productInBranch(orphanPomona, b)), [false, false, true]);
 
-// categoryInBranch: Яармаг has no category nav (brand-only storefront).
+// categoryInBranch: Яармаг (Pomona) only browses the categories it actually stocks —
+// Кофе, Сироп, Соус, Нунтаг, Smoothie/Base, Ade/Pulp.
 assert.equal(categoryInBranch(1, 'cuppa'), true);
 assert.equal(categoryInBranch(1, 'up'), false);
-assert.equal(categoryInBranch(1, 'yarmag'), false);
+assert.equal(categoryInBranch(1, 'yarmag'), true);
 assert.equal(categoryInBranch(9, 'up'), true);
+assert.deepEqual(YARMAG_CATEGORY_IDS.map(id => categoryInBranch(id, 'yarmag')), YARMAG_CATEGORY_IDS.map(() => true));
+assert.equal(categoryInBranch(23, 'yarmag'), false); // Цэцэг, Жимс: not stocked by Pomona
+assert.equal(categoryInBranch(19, 'yarmag'), false); // Нэг удаагийн хэрэгсэл: not stocked by Pomona
 
 // filterForBranch shallow-filters both arrays together.
 const scoped = filterForBranch({
