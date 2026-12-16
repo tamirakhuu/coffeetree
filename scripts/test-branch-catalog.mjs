@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { CUPPA_CATEGORY_IDS, UP_CATEGORY_IDS, YARMAG_BRAND_ID, productInBranch, categoryInBranch, filterForBranch } from '../src/data/branchCatalog.js';
+
+// Pomona item in a UP category (6 = Бариста хэрэгсэл) stays out of UP, shows in CUPPA and Яармаг.
+const saucePump = { categoryId: 6, brandId: YARMAG_BRAND_ID };
+assert.equal(productInBranch(saucePump, 'up'), false);
+assert.equal(productInBranch(saucePump, 'cuppa'), true);
+assert.equal(productInBranch(saucePump, 'yarmag'), true);
+
+// Ordinary UP product (non-Pomona) in a UP category shows only in UP.
+const upKettle = { categoryId: 25, brandId: 4 };
+assert.deepEqual(['cuppa', 'up', 'yarmag'].map(b => productInBranch(upKettle, b)), [false, true, false]);
+
+// Ordinary CUPPA product shows only in CUPPA.
+const coffee = { categoryId: 1, brandId: 9 };
+assert.deepEqual(['cuppa', 'up', 'yarmag'].map(b => productInBranch(coffee, b)), [true, false, false]);
+
+// Category in neither list: excluded from CUPPA and UP; a Pomona item there is Яармаг-only (no overflow, since overflow only applies to known UP categories).
+const orphan = { categoryId: 999, brandId: 9 };
+assert.deepEqual(['cuppa', 'up', 'yarmag'].map(b => productInBranch(orphan, b)), [false, false, false]);
+const orphanPomona = { categoryId: 999, brandId: YARMAG_BRAND_ID };
+assert.deepEqual(['cuppa', 'up', 'yarmag'].map(b => productInBranch(orphanPomona, b)), [false, false, true]);
+
+// categoryInBranch: Яармаг has no category nav (brand-only storefront).
+assert.equal(categoryInBranch(1, 'cuppa'), true);
+assert.equal(categoryInBranch(1, 'up'), false);
+assert.equal(categoryInBranch(1, 'yarmag'), false);
+assert.equal(categoryInBranch(9, 'up'), true);
+
+// filterForBranch shallow-filters both arrays together.
+const scoped = filterForBranch({
+  categories: [{ id: 1, name: 'Кофе' }, { id: 9, name: 'Цай/Цайны хэрэгсэл' }],
+  products: [coffee, upKettle, saucePump],
+}, 'up');
+assert.deepEqual(scoped.categories.map(c => c.id), [9]);
+assert.deepEqual(scoped.products, [upKettle]);
+
+console.log('PASS branchCatalog filtering rules');
