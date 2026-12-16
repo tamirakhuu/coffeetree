@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { tmpdir } from 'node:os';
+import { CUPPA_CATEGORY_IDS } from '../src/data/branchCatalog.js';
 
 const server = createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
@@ -20,13 +21,17 @@ try {
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext();
   const base = `http://127.0.0.1:${server.address().port}`;
-  const product = { id: 1, name: 'Test Coffee', category_id: 1, brand_id: 1, subcategory: 'Beans', origin: 'Mongolia', tag: 'бестселлэр', images: [], unit_label: '250g', unit_price: 20000, warehouse_unit_stock: 10, web_unit_stock: 10, box_label: 'Box', box_price: 100000, box_per_box: 6, warehouse_box_stock: 5, web_box_stock: 5 };
+  const product = { id: 1, name: 'Test Coffee', category_id: 1, brand_id: 1, subcategory: 'Beans', origin: 'Mongolia', tag: 'бестселлэр', images: ['/cuppa-logo.png'], unit_label: '250g', unit_price: 20000, warehouse_unit_stock: 10, web_unit_stock: 10, box_label: 'Box', box_price: 100000, box_per_box: 6, warehouse_box_stock: 5, web_box_stock: 5 };
+  const upProduct = { ...product, id: 2, name: 'Test Tea', category_id: 9, brand_id: 3, tag: 'бестселлэр' };
+  const categories = [{ id: 1, name: 'Кофе', icon: 'CoffeeBean' }, { id: 9, name: 'Цай/Цайны хэрэгсэл', icon: 'CoffeeBean' }];
+  const brands = [{ id: 1, name: 'Test Brand' }, { id: 3, name: 'Tea Brand' }];
+  const products = [product, upProduct];
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === base) return route.continue();
     if (url.hostname.endsWith('supabase.co')) {
       const table = url.pathname.split('/').at(-1);
-      const data = { categories: [{ id: 1, name: 'Кофе', icon: 'CoffeeBean' }], subcategories: [{ category_id: 1, name: 'Beans' }], brands: [{ id: 1, name: 'Test Brand' }], products: [product] }[table] || [];
+      const data = { categories, subcategories: [{ category_id: 1, name: 'Beans' }], brands, products }[table] || [];
       return route.fulfill({ json: data });
     }
     return route.abort();
@@ -41,7 +46,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   const chunks = [];
   page.on('request', req => { if (req.url().endsWith('.js')) chunks.push(req.url()); });
-  const routes = ['/', '/category/1', '/brand/test-brand', '/product/1', '/search?q=Test', '/wishlist', '/checkout', '/payment', '/confirmation', '/training', '/training-status', '/about', '/bestseller', '/new', '/discount', '/order-status', '/privacy', '/terms'];
+  const routes = ['/', '/up', '/yarmag', '/category/1', '/brand/test-brand', '/product/1', '/product/2', '/search?q=Test', '/wishlist', '/checkout', '/payment', '/confirmation', '/training', '/training-status', '/about', '/bestseller', '/new', '/discount', '/order-status', '/privacy', '/terms'];
   for (const path of routes) {
     await page.goto(base + path);
     await page.locator('main').waitFor();
@@ -50,6 +55,17 @@ try {
     assert.ok((await page.locator('main').innerText()).trim(), `Empty page on ${path}`);
     assert.deepEqual(errors, [], `Runtime errors on ${path}`);
     if (path === '/product/1') assert.equal(await page.locator('.cuppa-product-size').count(), 0);
+    if (path === '/up') {
+      assert.ok((await page.locator('main').innerText()).includes('Test Tea'), 'UP branch must show the UP product');
+      assert.ok(!(await page.locator('main').innerText()).includes('Test Coffee'), 'UP branch must not show the CUPPA product');
+    }
+    if (path === '/yarmag') {
+      assert.ok((await page.locator('main').innerText()).includes('Test Coffee'), 'Yarmag branch must show the Pomona(brand_id=1) product');
+      assert.ok(!(await page.locator('main').innerText()).includes('Test Tea'), 'Yarmag branch must not show the non-Pomona UP product');
+    }
+    if (path === '/product/2') {
+      assert.ok((await page.locator('main').innerText()).includes('Test Tea'), 'Product detail must render regardless of current branch');
+    }
     if (path === '/') {
       assert.ok(chunks.some(url => url.includes('/Home-')));
       assert.ok(!chunks.some(url => /\/(Checkout|TrainingPage|ProductDetail)-/.test(url)), 'Unvisited pages loaded eagerly');
@@ -127,8 +143,8 @@ try {
   assert.deepEqual(errors, []);
   console.log('PASS delivery checkout: district/khoroo select and map pin submit through to submit_order');
 
-  const names = ['Кофе', 'Сироп', 'Соус', 'Нунтаг', 'Бариста хэрэгсэл', 'Смүүти', 'Цай', 'Нэг удаагийн хэрэгсэл', 'Бейс', 'Эйд', 'Концентрат', 'Цэцэг, Жимс', 'Кофе шопын хэрэгсэл', 'Кофены хэрэгсэл'];
-  await page.route('**/rest/v1/categories?*', route => route.fulfill({ json: names.map((name, i) => ({ id: i + 1, name, icon: 'CoffeeBean' })) }));
+  const names = ['Кофе', 'Сироп', 'Соус', 'Нунтаг', 'Smoothie / Base', 'Ade / Pulp', 'Цэцэг, Жимс', 'Нэг удаагийн хэрэгсэл'];
+  await page.route('**/rest/v1/categories?*', route => route.fulfill({ json: names.map((name, i) => ({ id: CUPPA_CATEGORY_IDS[i], name, icon: 'CoffeeBean' })) }));
   await page.route('**/rest/v1/products?*', route => route.fulfill({ json: [
     { ...product, size: '750 мл', tag: 'бестселлэр', name: 'CUPPA Coffee', unit_original_price: 25000, images: ['/cuppa-logo.png'], discount_ends_at: '2099-01-01T00:00:00Z' },
     { ...product, id: 2, tag: 'бестселлэр', name: 'CUPPA Blend', images: ['/cuppa-logo.png'] },
@@ -139,7 +155,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(base);
   await page.locator('.home-hero h1').waitFor();
-  assert.equal(await page.locator('.home-category-photo-card').count(), 14);
+  assert.equal(await page.locator('.home-category-photo-card').count(), CUPPA_CATEGORY_IDS.length);
   assert.equal(await page.locator('.home-category-carousel').evaluate(el => getComputedStyle(el).display), 'flex');
   const desktopCardWidth = await page.locator('.home-category-photo-card').first().evaluate(el => el.getBoundingClientRect().width);
   assert.ok(desktopCardWidth > 200, `expected desktop category card width >200px, got ${desktopCardWidth}`);
@@ -220,7 +236,7 @@ try {
   assert.deepEqual(errors, []);
   console.log('PASS size selection, separate cart lines, checkout labels, RPC options and independent sold-out states');
 
-  const hotCup = { ...product, category_id: 99, subcategory: 'Халуун ундааны аяга', lid_options: { 'Хар': true, 'Цагаан': false } };
+  const hotCup = { ...product, category_id: 19, subcategory: 'Халуун ундааны аяга', lid_options: { 'Хар': true, 'Цагаан': false } };
   await page.route('**/rest/v1/products?*', route => route.fulfill({ json: [hotCup] }));
   await page.evaluate(() => localStorage.setItem('cuppa:cart:guest', '[]'));
   await page.goto(base + '/product/1');
@@ -235,7 +251,7 @@ try {
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('cuppa:cart:guest')).map(i => i.note)), ['Таг: Хар']);
   console.log('PASS hot cup: Сагслах opens a tag prompt instead of adding with a silent default, and only enabled tags are offered');
 
-  const coldCup = { ...product, category_id: 99, subcategory: 'Хүйтэн ундааны аяга', lid_options: null };
+  const coldCup = { ...product, category_id: 19, subcategory: 'Хүйтэн ундааны аяга', lid_options: null };
   await page.route('**/rest/v1/products?*', route => route.fulfill({ json: [coldCup] }));
   await page.evaluate(() => localStorage.setItem('cuppa:cart:guest', '[]'));
   await page.goto(base + '/product/1');
@@ -248,7 +264,7 @@ try {
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('cuppa:cart:guest')).map(i => i.note)), ['Таг: Бөмбгөр']);
   console.log('PASS cold cup: no lid_options set still defaults to both tags offered in the prompt');
 
-  const soruul = { ...product, category_id: 99, subcategory: 'Соруул', lid_options: null };
+  const soruul = { ...product, category_id: 19, subcategory: 'Соруул', lid_options: null };
   await page.route('**/rest/v1/products?*', route => route.fulfill({ json: [soruul] }));
   await page.evaluate(() => localStorage.setItem('cuppa:cart:guest', '[]'));
   await page.goto(base + '/product/1');
@@ -260,7 +276,7 @@ try {
   console.log('PASS non-cup product: Сагслах adds directly with no tag prompt');
 
   const color = (label, stock) => ({ label, price: 15000, stock, bulk_qty: null, bulk_price: null });
-  const colorCup = { ...product, category_id: 99, subcategory: 'Шаазан аяга', images: ['/cuppa-logo.png?green', '/cuppa-logo.png?brown', '/cuppa-logo.png?white', '/cuppa-logo.png?black'],
+  const colorCup = { ...product, category_id: 19, subcategory: 'Шаазан аяга', images: ['/cuppa-logo.png?green', '/cuppa-logo.png?brown', '/cuppa-logo.png?white', '/cuppa-logo.png?black'],
     powder_sizes: { variant_a: color('Цагаан', 4), variant_b: color('Бор', 3), variant_c: color('Хар 60гр', 0), variant_d: color('Ногоон', 5) } };
   await page.route('**/rest/v1/products?*', route => route.fulfill({ json: [colorCup] }));
   await page.evaluate(() => localStorage.setItem('cuppa:cart:guest', '[]'));
@@ -289,7 +305,7 @@ try {
   assert.deepEqual(errors, []);
   console.log('PASS colour cup: fixed colour order, photo follows colour, per-colour stock and cart label');
 
-  await page.route('**/rest/v1/products?*', route => route.fulfill({ json: [{ ...product, category_id: 8, subcategory: 'Хүйтэн ундааны аяга', web_unit_stock: 300, bulk_qty: 10, bulk_unit_price: 4000 }] }));
+  await page.route('**/rest/v1/products?*', route => route.fulfill({ json: [{ ...product, category_id: 19, subcategory: 'Хүйтэн ундааны аяга', web_unit_stock: 300, bulk_qty: 10, bulk_unit_price: 4000 }] }));
   await page.goto(base + '/product/1');
   await page.getByText('Нөөцөд:').waitFor();
   assert.match(await page.locator('main').innerText(), /Нөөцөд: 300 боодол байна/);

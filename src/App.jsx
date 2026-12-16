@@ -4,7 +4,8 @@ import { ShieldAlert } from "lucide-react";
 import { fetchBootstrap, submitOrder, computeLineTotal, revertExpiredDiscount, createQpayInvoice } from "./api.js";
 import { supabase } from "./supabaseClient.js";
 import { T, FONT_IMPORT, primaryBtn } from "./theme.js";
-import { slugify, viewFromLocation, pathForView } from "./routing.js";
+import { slugify, viewFromLocation, pathForView, branchFromPath } from "./routing.js";
+import { filterForBranch } from "./data/branchCatalog.js";
 import { DataContext } from "./context/DataContext.jsx";
 import { Toast } from "./components/Toast.jsx";
 import { ScrollToTopButton } from "./components/ScrollToTopButton.jsx";
@@ -38,7 +39,9 @@ export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const view = viewFromLocation(location.pathname, location.search);
-  const setView = (v) => navigate(pathForView(v, data.brands));
+  const branch = branchFromPath(location.pathname);
+  const setView = (v) => navigate(pathForView(v, data.brands, branch));
+  const scopedData = useMemo(() => ({ ...data, ...filterForBranch(data, branch) }), [data, branch]);
   const [cart, setCart] = useState(() => {
     try { const raw = localStorage.getItem("cuppa:cart:guest"); return raw ? JSON.parse(raw) : []; } catch (e) { return []; }
   });
@@ -254,7 +257,7 @@ export default function App() {
     const brand = data.brands.find((b) => slugify(b.name) === view.brandSlug);
     body = <BrandPage brandId={brand?.id} onOpen={openProduct} onQuickAdd={quickAdd} wishlist={wishlist} onToggleWish={toggleWish} setView={setView} />;
   } else if (view.name === "search") {
-    body = <SearchPage query={view.query} products={data.products} openProduct={openProduct} quickAdd={quickAdd} wishlist={wishlist} toggleWish={toggleWish} />;
+    body = <SearchPage query={view.query} products={scopedData.products} openProduct={openProduct} quickAdd={quickAdd} wishlist={wishlist} toggleWish={toggleWish} />;
   } else if (view.name === "wishlist") {
     body = <WishlistPage wishlist={wishlist} onOpen={openProduct} onQuickAdd={quickAdd} onToggleWish={toggleWish} setView={setView} />;
   } else if (view.name === "checkout") {
@@ -288,7 +291,7 @@ export default function App() {
   }
 
   return (
-    <DataContext.Provider value={data}>
+    <DataContext.Provider value={scopedData}>
       <div style={{ background: T.paper, minHeight: "100vh", display: "flex", flexDirection: "column", fontFamily: "'Ubuntu', sans-serif" }}>
         <style>{FONT_IMPORT}</style>
         <Header setView={setView} cartCount={cartCount} wishCount={wishlist.length}
