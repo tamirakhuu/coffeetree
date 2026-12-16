@@ -81,6 +81,7 @@ alter table products add column if not exists box_original_price numeric;
 
 alter table orders add column if not exists delivery_method text default 'pickup';
 alter table orders add column if not exists delivery_fee numeric default 0;
+alter table orders add column if not exists branch text not null default 'cuppa';
 
 insert into storage.buckets (id, name, public)
 values ('product-images', 'product-images', true)
@@ -473,11 +474,13 @@ revoke all on function public.validate_powder_sizes() from public, anon, authent
 
   drop function if exists submit_order(text, text, text, text, text, text, jsonb);
   drop function if exists submit_order(text, text, text, text, text, text, jsonb, uuid);
+  drop function if exists submit_order(text, text, text, text, text, text, jsonb, uuid, text, text, double precision, double precision);
   create or replace function submit_order(
     p_customer_name text, p_phone text, p_address text, p_receipt_type text,
     p_register_number text, p_delivery_method text, p_items jsonb, p_request_id uuid,
     p_district text default null, p_khoroo text default null,
-    p_location_lat double precision default null, p_location_lng double precision default null
+    p_location_lat double precision default null, p_location_lng double precision default null,
+    p_branch text default 'cuppa'
   ) returns jsonb
   language plpgsql security definer set search_path = public as $function$
   declare
@@ -597,12 +600,13 @@ revoke all on function public.validate_powder_sizes() from public, anon, authent
     loop
       v_order_number := 'CP' || floor(100000 + random() * 900000)::int::text;
       begin
-        insert into orders (order_number, user_id, customer_name, phone, address, subtotal, status, receipt_type, register_number, delivery_method, delivery_fee, booking_key, district, khoroo, location_lat, location_lng)
+        insert into orders (order_number, user_id, customer_name, phone, address, subtotal, status, receipt_type, register_number, delivery_method, delivery_fee, booking_key, district, khoroo, location_lat, location_lng, branch)
         values (v_order_number, null, p_customer_name, p_phone, case when v_delivery_method = 'delivery' then p_address else null end, v_subtotal, 'pending', coalesce(p_receipt_type, 'individual'), case when p_receipt_type = 'company' then p_register_number else null end, v_delivery_method, v_delivery_fee, p_request_id,
           case when v_delivery_method = 'delivery' then p_district else null end,
           case when v_delivery_method = 'delivery' then p_khoroo else null end,
           case when v_delivery_method = 'delivery' then p_location_lat else null end,
-          case when v_delivery_method = 'delivery' then p_location_lng else null end);
+          case when v_delivery_method = 'delivery' then p_location_lng else null end,
+          coalesce(p_branch, 'cuppa'));
         exit;
       exception when unique_violation then
         v_attempts := v_attempts + 1;
@@ -622,7 +626,7 @@ revoke all on function public.validate_powder_sizes() from public, anon, authent
 
 
 
-grant execute on function public.submit_order(text, text, text, text, text, text, jsonb, uuid, text, text, double precision, double precision) to anon, authenticated;
+grant execute on function public.submit_order(text, text, text, text, text, text, jsonb, uuid, text, text, double precision, double precision, text) to anon, authenticated;
 create table if not exists public.store_staff (
   email text primary key check (email = lower(trim(email))),
   store_name text not null check (store_name in ('Саруул зах','Яармаг'))
