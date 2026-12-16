@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Check, Facebook, GraduationCap, Clock, Wallet, Users, Phone } from "lucide-react";
+import { Check, Facebook, GraduationCap, Clock, MapPin, Users, Phone } from "lucide-react";
 import { registerTraining, getTrainingSlots } from "../api.js";
 import { T, inputStyle, sideLabel } from "../theme.js";
 import { formatMnDate } from "../utils/format.js";
@@ -8,6 +8,37 @@ const TRAINING_PHOTOS = [
   { src: "/training-hero-latte.jpg", alt: "Цэсний сургалтын өдөр", caption: "CUPPA-гийн цэсний жор, орц найрлагыг гараар дадлагажуулан сурна." },
   { src: "/training-hero-class.jpg", alt: "Ундааны дадлага сургалт", caption: "Өнгө өнгийн меню, смүүтийг мэргэжлийн орцоор хэрхэн хийхийг сурна." },
 ];
+
+const VENUE_NAME = "Монголын баристагийн холбоо";
+const ABOUT_TEXT = "CUPPA-гийн цэсний жор, орц найрлагыг гараар дадлагажуулж, өнгө өнгийн меню, смүүтийг мэргэжлийн орцоор хэрхэн хийхийг сурна.";
+
+function weekdayLabel(d) {
+  return d.getDay() === 6 ? "Бямба" : "Ням";
+}
+
+function DateTile({ session, selected, onSelect }) {
+  const d = new Date(session.training_date + "T00:00:00");
+  const soldOut = session.remaining_seats === 0;
+  return (
+    <button type="button" data-training-date={session.training_date} aria-pressed={selected}
+      disabled={soldOut} onClick={() => onSelect(session.training_date)}
+      style={{
+        minWidth: 88, padding: "11px 12px", borderRadius: 14, textAlign: "center",
+        border: `1.5px solid ${selected ? T.cherry : T.line}`,
+        background: selected ? T.cherry : T.card,
+        cursor: soldOut ? "not-allowed" : "pointer",
+        opacity: soldOut ? 0.5 : 1,
+        fontFamily: "'Ubuntu', sans-serif",
+        transition: "border-color .2s ease, background .2s ease",
+      }}>
+      <div style={{ fontSize: 11, fontWeight: 600, color: selected ? "#fff" : T.inkSoft }}>{weekdayLabel(d)}</div>
+      <div style={{ fontSize: 19, fontWeight: 700, margin: "2px 0", color: selected ? "#fff" : T.ink }}>{d.getDate()}.{d.getMonth() + 1}</div>
+      <div style={{ fontSize: 11, fontWeight: 600, color: selected ? "#fff" : (soldOut ? T.inkSoft : T.moss) }}>
+        {soldOut ? "Дүүрсэн" : `${session.remaining_seats} сул суудал`}
+      </div>
+    </button>
+  );
+}
 
 function PageWash() {
   return (
@@ -51,11 +82,10 @@ export default function TrainingPage({ setView }) {
   const cannotSubmit = status.state === 'submitting' || scheduleStatus !== 'ready' || !(selectedSession?.remaining_seats > 0);
 
   const seatsLeft = selectedSession?.remaining_seats;
-  const infoCards = [
-    { icon: Clock, label: "Хугацаа", value: "Зарласан Бямба, Ням гарагт 10:00–13:00" },
-    { icon: Wallet, label: "Сургалтын төлбөр", value: "50,000₮ / 1 хүн" },
-    { icon: Users, label: "Сул суудал", value: seatsLeft != null ? `${seatsLeft} хүн` : 'Доорх маягтаас өдрөө сонгоно уу', accent: seatsLeft != null && seatsLeft <= 3 },
-    { icon: Phone, label: "Лавлах утасны дугаар", value: "91997525" },
+  const metaRows = [
+    { icon: Clock, label: "Хугацаа", value: "Бямба, Ням 10:00–13:00 (2.5 цаг)" },
+    { icon: MapPin, label: "Байршил", value: VENUE_NAME },
+    { icon: Phone, label: "Лавлах утас", value: "91997525" },
   ];
 
   const handleSubmit = async (e) => {
@@ -98,7 +128,7 @@ export default function TrainingPage({ setView }) {
               fontFamily: "'Ubuntu', sans-serif", fontSize: 12.5, color: T.inkSoft, lineHeight: 1.5,
             }}>
               <span style={{ flexShrink: 0 }}>📍</span>
-              <span>Сургалт болох хаяг: СБД-7р хороо, Улсын их дэлгүүрийн чанх хойно, 8-р байр, Монголын баристагийн холбоо.</span>
+              <span>Сургалт болох хаяг: СБД-7р хороо, Улсын их дэлгүүрийн чанх хойно, 8-р байр, {VENUE_NAME}.</span>
             </div>
           </div>
         </div>
@@ -155,27 +185,61 @@ export default function TrainingPage({ setView }) {
         background: T.card, border: `1px solid ${T.line}`, borderRadius: 24, textAlign: "left",
         boxShadow: "0 16px 40px rgba(36,28,20,.08)", overflow: "hidden",
       }}>
-        <div style={{ padding: "8px 24px" }}>
-          {infoCards.map((c, i) => (
-            <div key={c.label} style={{
-              display: "flex", alignItems: "center", gap: 14, padding: "14px 0",
-              borderTop: i > 0 ? `1px solid ${T.line}` : "none",
-            }}>
-              <div style={{
-                width: 36, height: 36, flexShrink: 0, borderRadius: "50%", background: T.cream,
-                display: "flex", alignItems: "center", justifyContent: "center",
-              }}>
-                <c.icon size={17} color={c.accent ? T.cherry : T.moss} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
-                <span style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12.5, color: T.inkSoft, flexShrink: 0 }}>{c.label}</span>
-                <span style={{
-                  fontFamily: "'Ubuntu', sans-serif", fontSize: 14, fontWeight: 700, textAlign: "right",
-                  color: c.accent ? T.cherry : T.ink,
-                }}>{c.value}</span>
-              </div>
+        <div style={{ padding: "22px 24px 18px" }}>
+          <p style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13.5, color: T.inkSoft, lineHeight: 1.6, margin: "0 0 16px" }}>
+            {ABOUT_TEXT}
+          </p>
+          {metaRows.map((c) => (
+            <div key={c.label} style={{ display: "flex", alignItems: "center", gap: 12, padding: "7px 0" }}>
+              <c.icon size={16} color={T.moss} style={{ flexShrink: 0 }} />
+              <span style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13, color: T.inkSoft, flexShrink: 0 }}>{c.label}:</span>
+              <span style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13, fontWeight: 600, color: T.ink }}>{c.value}</span>
             </div>
           ))}
+        </div>
+
+        <div style={{
+          borderTop: `1px solid ${T.line}`, padding: "16px 24px",
+          display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10,
+        }}>
+          <div>
+            <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 11.5, color: T.inkSoft, marginBottom: 2 }}>Сургалтын төлбөр</div>
+            <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 24, fontWeight: 700, color: T.ink }}>
+              50,000₮ <span style={{ fontSize: 13, fontWeight: 500, color: T.inkSoft }}>/ 1 хүн</span>
+            </div>
+          </div>
+          {seatsLeft != null && (
+            <div style={{
+              display: "flex", alignItems: "center", gap: 6, fontFamily: "'Ubuntu', sans-serif",
+              fontSize: 12.5, fontWeight: 600, color: seatsLeft <= 3 ? T.cherry : T.moss,
+            }}>
+              <Users size={14} /> {seatsLeft} сул суудал
+            </div>
+          )}
+        </div>
+
+        <div style={{ borderTop: `1px solid ${T.line}`, padding: "18px 24px 20px" }}>
+          <div style={sideLabel}>Хуваарь</div>
+          {sessions.length > 0 ? (
+            <>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                {sessions.map((session) => (
+                  <DateTile key={session.training_date} session={session} selected={form.date === session.training_date}
+                    onSelect={(date) => setForm((f) => ({ ...f, date }))} />
+                ))}
+              </div>
+              {selectedSession && (
+                <p style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12.5, color: T.inkSoft, marginTop: 10, marginBottom: 0 }}>
+                  Сонгосон өдөр: {formatMnDate(new Date(form.date + "T00:00:00"))} ({weekdayLabel(new Date(form.date + "T00:00:00"))})
+                </p>
+              )}
+            </>
+          ) : (
+            <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13, color: T.inkSoft }}>
+              {scheduleStatus === 'loading' ? 'Хуваарь ачаалж байна…' : scheduleStatus === 'error' ? 'Хуваарь ачаалж чадсангүй. Дахин оролдоно уу.' : 'Одоогоор сургалтын өдөр зарлагдаагүй байна.'}
+            </div>
+          )}
+          {scheduleStatus === 'error' && sessions.length > 0 && <div role="alert">Хуваарь шинэчилж чадсангүй. Түр хүлээгээд дахин оролдоно уу.</div>}
         </div>
 
         <form onSubmit={handleSubmit} style={{
@@ -186,26 +250,6 @@ export default function TrainingPage({ setView }) {
           <input required placeholder="Нэр" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} style={inputStyle} />
           <input required placeholder="Утасны дугаар" inputMode="numeric" value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, "").slice(0, 8) })} style={inputStyle} />
-          {sessions.length > 0 ? (
-            <select required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} style={inputStyle}>
-              <option value="" disabled>Сургалтын өдрөө сонгоно уу</option>
-              {sessions.map((session) => {
-                const key = session.training_date;
-                const d = new Date(key + 'T00:00:00');
-                const remaining = session.remaining_seats;
-                return (
-                  <option key={key} value={key} disabled={remaining === 0}>
-                    {formatMnDate(d)} ({d.getDay() === 6 ? 'Бямба' : 'Ням'}) — {remaining === 0 ? "Дүүрсэн" : `${remaining} сул суудал`}
-                  </option>
-                );
-              })}
-            </select>
-          ) : (
-            <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13, color: T.inkSoft }}>
-              {scheduleStatus === 'loading' ? 'Хуваарь ачаалж байна…' : scheduleStatus === 'error' ? 'Хуваарь ачаалж чадсангүй. Дахин оролдоно уу.' : 'Одоогоор сургалтын өдөр зарлагдаагүй байна.'}
-            </div>
-          )}
-          {scheduleStatus === 'error' && sessions.length > 0 && <div role="alert">Хуваарь шинэчилж чадсангүй. Түр хүлээгээд дахин оролдоно уу.</div>}
           <button type="submit" disabled={cannotSubmit} style={{
             background: T.cherry, color: "#fff", border: "none", borderRadius: 999, padding: "13px 26px",
             fontFamily: "'Ubuntu', sans-serif", fontWeight: 600, fontSize: 14.5,

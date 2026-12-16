@@ -317,6 +317,7 @@ try {
   const trainingDays = [
     { training_date: '2099-06-06', remaining_seats: 0 },
     { training_date: '2099-06-07', remaining_seats: 3 },
+    { training_date: '2099-06-13', remaining_seats: 5 },
   ];
   await page.route('**/rest/v1/training_sessions?*', route => route.fulfill({ json: trainingDays }));
   let registrations = 0, trainingPayload;
@@ -325,23 +326,31 @@ try {
     return route.fulfill({ json: 444 });
   });
   await page.goto(base + '/training');
-  await page.locator('select').waitFor();
-  assert.equal(await page.locator('select').inputValue(), '2099-06-07');
-  assert.equal(await page.locator('option[value="2099-06-06"]').isDisabled(), true);
-  assert.match(await page.locator('option[value="2099-06-07"]').innerText(), /Ням.*3 сул суудал/);
+  await page.locator('[data-training-date="2099-06-07"]').waitFor();
+  const soldOutTile = page.locator('[data-training-date="2099-06-06"]');
+  assert.equal(await soldOutTile.isDisabled(), true);
+  assert.match(await soldOutTile.innerText(), /Бямба/);
+  assert.match(await soldOutTile.innerText(), /Дүүрсэн/);
+  const defaultTile = page.locator('[data-training-date="2099-06-07"]');
+  assert.equal(await defaultTile.getAttribute('aria-pressed'), 'true');
+  assert.match(await defaultTile.innerText(), /Ням/);
+  assert.match(await defaultTile.innerText(), /3 сул суудал/);
+  await page.locator('[data-training-date="2099-06-13"]').click();
+  assert.equal(await defaultTile.getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.locator('[data-training-date="2099-06-13"]').getAttribute('aria-pressed'), 'true');
   await page.getByPlaceholder('Нэр', { exact: true }).fill('Training Test');
   await page.getByPlaceholder('Утасны дугаар', { exact: true }).fill('99112233');
   await page.getByRole('button', { name: 'Бүртгүүлэх', exact: true }).click();
   await page.getByRole('heading', { name: 'Бүртгэл амжилттай!' }).waitFor();
   assert.equal(registrations, 1);
-  assert.equal(trainingPayload.p_training_date, '2099-06-07');
+  assert.equal(trainingPayload.p_training_date, '2099-06-13');
   assert.ok(trainingPayload.p_request_id);
   trainingDays.length = 0;
   await page.goto(base + '/training');
   await page.getByText('Одоогоор сургалтын өдөр зарлагдаагүй байна.', { exact: true }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Бүртгүүлэх', exact: true }).isDisabled(), true);
   assert.deepEqual(errors, []);
-  console.log('PASS admin-published training dates, Sunday selection, sold-out/empty schedule and no-payment registration');
+  console.log('PASS admin-published training dates shown as a date-tile schedule picker, sold-out/empty schedule and no-payment registration');
   console.log(`Screenshots: ${resolve(tmpdir(), 'cuppa-home-desktop.png')}, ${resolve(tmpdir(), 'cuppa-home-mobile.png')}`);
 } finally {
   await browser?.close();
