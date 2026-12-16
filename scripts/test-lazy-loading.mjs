@@ -40,6 +40,7 @@ try {
   await context.addInitScript(() => {
     if (!localStorage.getItem('cuppa:cart:guest')) localStorage.setItem('cuppa:cart:guest', JSON.stringify([{ productId: 1, optionType: 'unit', qty: 2 }]));
     localStorage.setItem('cuppa:wishlist:guest', '[1]');
+    localStorage.setItem('cuppa:branch:chosen', 'cuppa');
   });
   const page = await context.newPage();
   const errors = [];

@@ -4,7 +4,7 @@ import { ShieldAlert } from "lucide-react";
 import { fetchBootstrap, submitOrder, computeLineTotal, revertExpiredDiscount, createQpayInvoice } from "./api.js";
 import { supabase } from "./supabaseClient.js";
 import { T, FONT_IMPORT, primaryBtn } from "./theme.js";
-import { slugify, viewFromLocation, pathForView, branchFromPath } from "./routing.js";
+import { slugify, viewFromLocation, pathForView, branchFromPath, BRANCH_ROOTS } from "./routing.js";
 import { filterForBranch } from "./data/branchCatalog.js";
 import { DataContext } from "./context/DataContext.jsx";
 import { Toast } from "./components/Toast.jsx";
@@ -32,6 +32,7 @@ const AboutPage = lazyPage(() => import("./pages/AboutPage.jsx"));
 const BestsellerPage = lazyPage(() => import("./pages/BestsellerPage.jsx"));
 const NewProductsPage = lazyPage(() => import("./pages/NewProductsPage.jsx"));
 const DiscountsPage = lazyPage(() => import("./pages/DiscountsPage.jsx"));
+const BranchSelect = lazyPage(() => import("./pages/BranchSelect.jsx"));
 
 export default function App() {
   const [data, setData] = useState({ categories: [], brands: [], products: [] });
@@ -65,6 +66,14 @@ export default function App() {
   const [sortBy, setSortBy] = useState("default");
   const [toast, setToast] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
+  const [branchChosen, setBranchChosen] = useState(() => !!localStorage.getItem("cuppa:branch:chosen"));
+  const handleSwitchBranch = (target) => {
+    if (target === branch) return;
+    if (cart.length && !window.confirm("Салбар солиход одоогийн сагс хадгалагдана. Үргэлжлүүлэх үү?")) return;
+    localStorage.setItem("cuppa:branch:chosen", target);
+    setBranchChosen(true);
+    navigate(BRANCH_ROOTS[target]);
+  };
 
   const MIN_LOADING_MS = 1500;
   const pendingLoads = useRef(new Set());
@@ -256,6 +265,12 @@ export default function App() {
     const product = data.products.find((p) => p.id === view.productId);
     body = <ProductDetail product={product} onBack={backFromProduct} onOpen={openProduct} wishlist={wishlist}
       onAddToCart={addToCart} onQuickAdd={quickAdd} isWished={product ? wishlist.includes(product.id) : false} onToggleWish={toggleWish} />;
+  } else if (view.name === "home" && branch === "cuppa" && !branchChosen) {
+    body = <BranchSelect onChoose={(b) => {
+      localStorage.setItem("cuppa:branch:chosen", b);
+      setBranchChosen(true);
+      if (b !== "cuppa") navigate(BRANCH_ROOTS[b]);
+    }} />;
   } else if (view.name === "home") {
     body = <Home setView={setView} onOpen={openProduct} onQuickAdd={quickAdd} wishlist={wishlist} onToggleWish={toggleWish} />;
   } else if (view.name === "category") {
@@ -304,7 +319,7 @@ export default function App() {
       <div style={{ background: T.paper, minHeight: "100vh", display: "flex", flexDirection: "column", fontFamily: "'Ubuntu', sans-serif" }}>
         <style>{FONT_IMPORT}</style>
         <Header setView={setView} cartCount={cartCount} wishCount={wishlist.length}
-          onOpenCart={() => setCartOpen(true)} onSearch={handleSearch} />
+          onOpenCart={() => setCartOpen(true)} onSearch={handleSearch} branch={branch} onSwitchBranch={handleSwitchBranch} />
         <main style={{ flex: 1 }}><Suspense fallback={<PageLoading />}>{body}</Suspense></main>
         <Footer setView={setView} transparent={view.name === "training"} />
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} cart={cart} updateQty={updateQty} removeItem={removeItem} subtotal={subtotal} onCheckout={handleCheckout} onQuickAdd={quickAdd} />
