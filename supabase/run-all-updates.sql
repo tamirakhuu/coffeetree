@@ -11,6 +11,7 @@ alter table orders add column if not exists receipt_type text default 'individua
 alter table orders add column if not exists register_number text;
 alter table orders add column if not exists payment_status text not null default 'unpaid';
 alter table orders add column if not exists qpay_invoice_id text;
+alter table orders add column if not exists ebarimt_data jsonb;
 alter table orders add column if not exists booking_key uuid;
 create unique index if not exists orders_booking_key_unique on public.orders(booking_key) where booking_key is not null;
 alter table orders add column if not exists district text;

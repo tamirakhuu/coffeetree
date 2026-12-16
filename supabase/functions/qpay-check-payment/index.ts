@@ -44,6 +44,36 @@ async function markPaid(admin: ReturnType<typeof createClient>, isTraining: bool
   if (error) throw new Error(error.message);
 }
 
+// И-баримт үүсгэх нь төлбөр баталгаажуулалтын зэрэгцээ, туслах алхам тул энд гарсан
+// ямар ч алдаа (жишээ нь QPay дээр eBarimt тохиргоо идэвхжээгүй байх) захиалгыг
+// "төлөгдсөн" гэдгээс нь саатуулахгүй — зөвхөн ebarimt_data-д алдааг хадгална.
+async function createEbarimt(
+  admin: ReturnType<typeof createClient>,
+  orderNumber: string,
+  paymentId: string | undefined,
+  receiptType: string | null,
+  registerNumber: string | null,
+  token: string,
+) {
+  try {
+    if (!paymentId) throw new Error("payment_id ирсэнгүй.");
+    const res = await fetch(`${QPAY_BASE_URL}/v2/ebarimt_v3/create`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        payment_id: paymentId,
+        ebarimt_receiver_type: receiptType === "company" ? "COMPANY" : "CITIZEN",
+        ebarimt_receiver: receiptType === "company" ? (registerNumber || "") : "",
+      }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(`QPay ebarimt_v3/create амжилтгүй (${res.status}): ${JSON.stringify(body)}`);
+    await admin.from("orders").update({ ebarimt_data: body }).eq("order_number", orderNumber);
+  } catch (e) {
+    await admin.from("orders").update({ ebarimt_data: { error: String((e as Error)?.message || e) } }).eq("order_number", orderNumber);
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (CONFIG_ERROR) {
@@ -81,7 +111,7 @@ serve(async (req) => {
     // төлөгдсөн invoice-ийн дугаараар үнэтэй захиалгыг "төлөгдсөн" болгож болно.
     const { data: record, error: recErr } = isTraining
       ? await admin.from("training_registrations").select("qpay_invoice_id").eq("id", registrationId).single()
-      : await admin.from("orders").select("qpay_invoice_id, subtotal, delivery_fee").eq("order_number", orderNumber).single();
+      : await admin.from("orders").select("qpay_invoice_id, subtotal, delivery_fee, receipt_type, register_number, ebarimt_data").eq("order_number", orderNumber).single();
     if (recErr || !record || !record.qpay_invoice_id || (!ref && record.qpay_invoice_id !== String(invoiceId))) {
       return new Response(JSON.stringify({ error: "Нэхэмжлэл энэ захиалгад хамаарахгүй байна." }), {
         status: 403,
@@ -108,11 +138,17 @@ serve(async (req) => {
     });
     if (!checkRes.ok) throw new Error(`QPay payment/check амжилтгүй (${checkRes.status}): ${await checkRes.text()}`);
     const check = await checkRes.json();
-    const rows = check.rows || [];
+    const rows: { payment_status?: string; payment_id?: string }[] = check.rows || [];
+    const paidRow = rows.find((r) => r.payment_status === "PAID");
     // Төлсөн дүн захиалгын дүнгээс бага бол төлөгдсөнд тооцохгүй.
-    const paid = Number(check.paid_amount || 0) >= expectedAmount &&
-      rows.some((r: { payment_status?: string }) => r.payment_status === "PAID");
-    if (paid) await markPaid(admin, isTraining, orderNumber, registrationId);
+    const paid = Number(check.paid_amount || 0) >= expectedAmount && !!paidRow;
+    if (paid) {
+      await markPaid(admin, isTraining, orderNumber, registrationId);
+      // И-баримтыг нэг л удаа үүсгэнэ — дахин polling хийх бүрт давтахгүй.
+      if (!isTraining && !record.ebarimt_data) {
+        await createEbarimt(admin, orderNumber, paidRow?.payment_id, record.receipt_type, record.register_number, token);
+      }
+    }
 
     return reply({ paid, paidAmount: check.paid_amount || 0, demo: false });
   } catch (e) {
