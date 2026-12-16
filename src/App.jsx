@@ -42,7 +42,12 @@ export default function App() {
   const view = viewFromLocation(location.pathname, location.search);
   const branch = branchFromPath(location.pathname);
   const setView = (v) => navigate(pathForView(v, data.brands, branch));
-  const scopedData = useMemo(() => ({ ...data, ...filterForBranch(data, branch) }), [data, branch]);
+  const scopedData = useMemo(() => ({
+    ...data,
+    ...filterForBranch(data, branch),
+    allProducts: data.products,
+    allCategories: data.categories,
+  }), [data, branch]);
   const cartKey = (b) => b === "cuppa" ? "cuppa:cart:guest" : `cuppa:cart:guest:${b}`;
   const wishlistKey = (b) => b === "cuppa" ? "cuppa:wishlist:guest" : `cuppa:wishlist:guest:${b}`;
   const loadJSON = (key) => {

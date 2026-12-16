@@ -8,7 +8,7 @@ import { DataContext } from "../context/DataContext.jsx";
 import { availableOptionTypes } from "../utils/products.js";
 
 export function CartDrawer({ open, onClose, cart, updateQty, removeItem, subtotal, onCheckout }) {
-  const { products, brands, categories } = useContext(DataContext);
+  const { allProducts: products, brands, allCategories: categories } = useContext(DataContext);
   const pumpCount = freePumpProducts(cart, products, brands, categories).length;
 
   return (

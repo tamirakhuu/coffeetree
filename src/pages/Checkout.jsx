@@ -19,7 +19,7 @@ function ReviewRow({ label, value }) {
 }
 
 export default function Checkout({ cart, subtotal, onConfirm, onBack }) {
-  const { products, brands, categories } = useContext(DataContext);
+  const { allProducts: products, brands, allCategories: categories } = useContext(DataContext);
   const pumpCount = freePumpProducts(cart, products, brands, categories).length;
   const [form, setForm] = useState({
     name: "", phone: "", address: "", district: "", khoroo: "", location: null,

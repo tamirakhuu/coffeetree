@@ -69,7 +69,7 @@ const BREW_METHODS = [
 ];
 
 export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd, isWished, onToggleWish, onOpen, wishlist }) {
-  const { brands, categories, products } = useContext(DataContext);
+  const { brands, allCategories: categories, allProducts: products } = useContext(DataContext);
   const availableTypes = availableOptionTypes(product);
   const [optionType, setOptionType] = useState(() => availableTypes[0] || "unit");
   const [qty, setQty] = useState(1);
