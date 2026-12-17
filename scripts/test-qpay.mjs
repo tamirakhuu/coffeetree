@@ -8,23 +8,40 @@ import { pathToFileURL } from 'node:url';
 const env = {
   SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'key', QPAY_BASE_URL: 'https://qpay.test',
   QPAY_CLIENT_ID: 'id', QPAY_CLIENT_SECRET: 'secret', QPAY_INVOICE_CODE: 'CODE',
+  // UP has its own real merchant configured; Яармаг has none at all, so it must stay demo-only
+  // even though CUPPA and UP both have real credentials in the same environment.
+  QPAY_CLIENT_ID_UP: 'id-up', QPAY_CLIENT_SECRET_UP: 'secret-up', QPAY_INVOICE_CODE_UP: 'CODE-UP', QPAY_BASE_URL_UP: 'https://qpay.test',
 };
 globalThis.Deno = { env: { get: (k) => env[k] } };
-const order = { order_number: 'C-1', phone: '99112233', subtotal: 40000, delivery_fee: 0, payment_status: 'unpaid' };
+const orders = {
+  'C-1': { order_number: 'C-1', phone: '99112233', subtotal: 40000, delivery_fee: 0, payment_status: 'unpaid', branch: 'cuppa' },
+  'U-1': { order_number: 'U-1', phone: '99112233', subtotal: 20000, delivery_fee: 0, payment_status: 'unpaid', branch: 'up' },
+  'Y-1': { order_number: 'Y-1', phone: '99112233', subtotal: 10000, delivery_fee: 0, payment_status: 'unpaid', branch: 'yarmag' },
+};
 globalThis.createClient = () => ({
   from: () => ({
-    select: () => ({ eq: (_, v) => ({ single: async () => ({ data: v === order.order_number ? order : null }) }) }),
-    update: (patch) => ({ eq: async () => (Object.assign(order, patch), {}) }),
+    select: () => ({ eq: (_, v) => ({ single: async () => ({ data: orders[v] || null }) }) }),
+    update: (patch) => ({ eq: async (_, v) => { Object.assign(orders[v], patch); return {}; } }),
   }),
 });
-let paidAmount = 0, tokens = 0, callbackUrl;
+let paidAmount = 0, tokenFetches = 0, callbackUrl, lastInvoiceCode, lastAuthHeader, lastCheckAuthHeader;
 globalThis.fetch = async (url, init) => {
-  if (url.endsWith('/v2/auth/token')) return Response.json({ access_token: 't', expires_in: Math.floor(Date.now() / 1000) + 86400 * ++tokens });
-  if (url.endsWith('/v2/invoice')) {
-    callbackUrl = JSON.parse(init.body).callback_url;
-    return Response.json({ invoice_id: 'INV-1', qr_text: 'q', qr_image: 'i', urls: [] });
+  if (url.endsWith('/v2/auth/token')) {
+    tokenFetches++;
+    lastAuthHeader = init.headers.Authorization;
+    return Response.json({ access_token: 't' + tokenFetches, expires_in: Math.floor(Date.now() / 1000) + 86400 });
   }
-  return Response.json({ paid_amount: paidAmount, rows: paidAmount ? [{ payment_status: 'PAID' }] : [] });
+  if (url.endsWith('/v2/invoice')) {
+    const body = JSON.parse(init.body);
+    callbackUrl = body.callback_url;
+    lastInvoiceCode = body.invoice_code;
+    return Response.json({ invoice_id: 'INV-' + body.sender_invoice_no, qr_text: 'q', qr_image: 'i', urls: [] });
+  }
+  if (url.endsWith('/v2/payment/check')) {
+    lastCheckAuthHeader = init.headers.Authorization;
+    return Response.json({ paid_amount: paidAmount, rows: paidAmount ? [{ payment_status: 'PAID', payment_id: 'P1' }] : [] });
+  }
+  return Response.json({}); // ebarimt_v3/create fallback; harmless for this test
 };
 
 const dir = await mkdtemp(join(tmpdir(), 'qpay-'));
@@ -40,27 +57,75 @@ try {
   const check = await load('qpay-check-payment');
   const post = (body) => new Request('https://db.test/f', { method: 'POST', body: JSON.stringify(body) });
 
-  assert.equal((await create(post({ orderNumber: 'C-1', phone: '99112233' }))).status, 200);
-  assert.equal(order.qpay_invoice_id, 'INV-1');
+  // CUPPA (default, unsuffixed env vars) — unchanged behavior.
+  let res = await create(post({ orderNumber: 'C-1', phone: '99112233' }));
+  assert.equal(res.status, 200);
+  const cuppaResult = await res.json();
+  assert.equal(cuppaResult.demo, false);
+  assert.equal(orders['C-1'].qpay_invoice_id, 'INV-C-1');
+  assert.equal(lastInvoiceCode, 'CODE');
+  assert.equal(lastAuthHeader, `Basic ${btoa('id:secret')}`);
   assert.equal(callbackUrl, 'https://db.test/functions/v1/qpay-check-payment?kind=order&ref=C-1');
+  console.log('PASS CUPPA order invoice uses the default (unsuffixed) QPay merchant');
 
+  // UP — its own real merchant, via QPAY_*_UP env vars.
+  res = await create(post({ orderNumber: 'U-1', phone: '99112233' }));
+  assert.equal(res.status, 200);
+  const upResult = await res.json();
+  assert.equal(upResult.demo, false);
+  assert.equal(orders['U-1'].qpay_invoice_id, 'INV-U-1');
+  assert.equal(lastInvoiceCode, 'CODE-UP', 'UP order must invoice through its own invoice_code, not CUPPA\'s');
+  assert.equal(lastAuthHeader, `Basic ${btoa('id-up:secret-up')}`, 'UP order must authenticate with its own client_id/secret');
+  console.log('PASS UP order invoice uses the QPAY_*_UP merchant, separate from CUPPA');
+
+  // Яармаг — no _YARMAG env vars configured at all, so it must fall back to demo mode
+  // for this branch only, even though CUPPA and UP both have real credentials.
+  res = await create(post({ orderNumber: 'Y-1', phone: '99112233' }));
+  assert.equal(res.status, 200);
+  const yarmagResult = await res.json();
+  assert.equal(yarmagResult.demo, true, 'Яармаг has no real merchant configured, so it must demo-fall-back on its own');
+  assert.match(orders['Y-1'].qpay_invoice_id, /^DEMO-/);
+  console.log('PASS Яармаг order with no QPAY_*_YARMAG configured stays demo-only, independent of CUPPA/UP');
+
+  // check-payment must also resolve the merchant per the order's own branch. It runs as a
+  // separate function/module from qpay-create-invoice (its own token cache), so this forces
+  // a fresh auth/token call — which must use UP's own credentials, not CUPPA's.
+  paidAmount = 20000;
+  const upCallback = `https://db.test/functions/v1/qpay-check-payment?kind=order&ref=U-1`;
+  await check(new Request(upCallback));
+  assert.equal(orders['U-1'].payment_status, 'paid');
+  assert.equal(lastAuthHeader, `Basic ${btoa('id-up:secret-up')}`, 'checking a UP order must authenticate with UP\'s own credentials');
+  assert.equal(lastCheckAuthHeader, `Bearer t${tokenFetches}`, 'the payment/check call must use the token just fetched for UP');
+  console.log('PASS checking a UP order authenticates against its own QPay merchant, not CUPPA\'s');
+
+  // Яармаг's DEMO invoice still auto-pays after the demo window, scoped to that branch alone.
+  const yarmagCallback = `https://db.test/functions/v1/qpay-check-payment?kind=order&ref=Y-1`;
+  const realNow = Date.now;
+  Date.now = () => realNow() + 20000;
+  await check(new Request(yarmagCallback));
+  Date.now = realNow;
+  assert.equal(orders['Y-1'].payment_status, 'paid', 'Яармаг demo invoice auto-pays after the demo window');
+  console.log('PASS Яармаг demo invoice still auto-pays after its own demo window');
+
+  // Original CUPPA-only regression coverage: underpayment, wrong invoice, token expiry.
   paidAmount = 39999;
-  await check(new Request(callbackUrl));
-  assert.equal(order.payment_status, 'unpaid', 'underpayment must not count');
+  const cuppaCallback = `https://db.test/functions/v1/qpay-check-payment?kind=order&ref=C-1`;
+  await check(new Request(cuppaCallback));
+  assert.equal(orders['C-1'].payment_status, 'unpaid', 'underpayment must not count');
 
   assert.equal((await check(post({ invoiceId: 'OTHER', orderNumber: 'C-1' }))).status, 403);
 
   paidAmount = 40000;
-  const res = await check(new Request(callbackUrl)); // QPay calls back with no body and no key
-  assert.equal(await res.text(), 'SUCCESS');
-  assert.equal(order.payment_status, 'paid');
+  const okRes = await check(new Request(cuppaCallback));
+  assert.equal(await okRes.text(), 'SUCCESS');
+  assert.equal(orders['C-1'].payment_status, 'paid');
 
-  const before = tokens;
-  const realNow = Date.now;
-  Date.now = () => realNow() + 10 * 86400000;
-  await check(new Request(callbackUrl));
-  Date.now = realNow;
-  assert.equal(tokens, before + 1, 'expired token is fetched again');
+  const beforeTokens = tokenFetches;
+  const realNow2 = Date.now;
+  Date.now = () => realNow2() + 10 * 86400000;
+  await check(new Request(cuppaCallback));
+  Date.now = realNow2;
+  assert.equal(tokenFetches, beforeTokens + 1, 'expired token is fetched again');
   console.log('PASS QPay invoice, callback, underpayment, wrong invoice and token expiry');
 } finally {
   await rm(dir, { recursive: true, force: true });

@@ -3,13 +3,28 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const QPAY_BASE_URL = Deno.env.get("QPAY_BASE_URL") || "https://merchant-sandbox.qpay.mn";
-const QPAY_CLIENT_ID = Deno.env.get("QPAY_CLIENT_ID") || "";
-const QPAY_CLIENT_SECRET = Deno.env.get("QPAY_CLIENT_SECRET") || "";
-const DEMO_MODE = !QPAY_CLIENT_ID || !QPAY_CLIENT_SECRET;
-const CONFIG_ERROR = !DEMO_MODE && !Deno.env.get("QPAY_BASE_URL")
-  ? "QPAY_CLIENT_ID/SECRET тохируулсан ч QPAY_BASE_URL тохируулаагүй байна. Sandbox руу чимээгүй унахаас сэргийлж энд зогсоов — жинхэнэ мерчант хаягаа (QPAY_BASE_URL) тодорхой тохируулна уу."
-  : "";
+
+// Салбар бүр өөр өөрийн QPay мерчанттай байж болно: CUPPA одоогийн (угтваргүй)
+// хувьсагчаа, UP/Яармаг харин _UP/_YARMAG угтвартай хувьсагчаа ашиглана.
+// Тухайн салбарын мэдээлэл тохируулаагүй бол зөвхөн тэр салбарт нь DEMO горим
+// хэвээр ажиллана — бусад салбарт бодит мерчант тохируулсан эсэхээс үл хамаарна.
+type Branch = "cuppa" | "up" | "yarmag";
+const BRANCH_SUFFIX: Record<Branch, string> = { cuppa: "", up: "_UP", yarmag: "_YARMAG" };
+function normalizeBranch(value: unknown): Branch {
+  return value === "up" || value === "yarmag" ? value : "cuppa";
+}
+function qpayConfigFor(branch: Branch) {
+  const suf = BRANCH_SUFFIX[branch];
+  const clientId = Deno.env.get(`QPAY_CLIENT_ID${suf}`) || "";
+  const clientSecret = Deno.env.get(`QPAY_CLIENT_SECRET${suf}`) || "";
+  const baseUrlRaw = Deno.env.get(`QPAY_BASE_URL${suf}`) || "";
+  const demoMode = !clientId || !clientSecret;
+  const configError = !demoMode && !baseUrlRaw
+    ? `${branch.toUpperCase()} салбар: QPAY_CLIENT_ID${suf}/SECRET${suf} тохируулсан ч QPAY_BASE_URL${suf} тохируулаагүй байна. Sandbox руу чимээгүй унахаас сэргийлж энд зогсоов — жинхэнэ мерчант хаягаа тодорхой тохируулна уу.`
+    : "";
+  return { branch, baseUrl: baseUrlRaw || "https://merchant-sandbox.qpay.mn", clientId, clientSecret, demoMode, configError };
+}
+type QpayConfig = ReturnType<typeof qpayConfigFor>;
 const DEMO_AUTO_PAY_MS = 15000;
 const TRAINING_FEE = 50000; // qpay-create-invoice доторх утгатай ижил байх ёстой
 
@@ -19,12 +34,13 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-let cachedToken: { token: string; expiresAt: number } | null = null;
+const tokenCache = new Map<string, { token: string; expiresAt: number }>();
 
-async function getQpayToken(): Promise<string> {
-  if (cachedToken && cachedToken.expiresAt > Date.now()) return cachedToken.token;
-  const basic = btoa(`${QPAY_CLIENT_ID}:${QPAY_CLIENT_SECRET}`);
-  const res = await fetch(`${QPAY_BASE_URL}/v2/auth/token`, {
+async function getQpayToken(config: QpayConfig): Promise<string> {
+  const cached = tokenCache.get(config.clientId);
+  if (cached && cached.expiresAt > Date.now()) return cached.token;
+  const basic = btoa(`${config.clientId}:${config.clientSecret}`);
+  const res = await fetch(`${config.baseUrl}/v2/auth/token`, {
     method: "POST",
     headers: { Authorization: `Basic ${basic}` },
   });
@@ -33,8 +49,8 @@ async function getQpayToken(): Promise<string> {
   // QPay sends expires_in as a Unix timestamp (seconds), not as a lifetime.
   const expiresIn = Number(json.expires_in) || 3600;
   const expiresAt = expiresIn > 1e9 ? expiresIn * 1000 : Date.now() + expiresIn * 1000;
-  cachedToken = { token: json.access_token, expiresAt: expiresAt - 60000 };
-  return cachedToken.token;
+  tokenCache.set(config.clientId, { token: json.access_token, expiresAt: expiresAt - 60000 });
+  return json.access_token;
 }
 
 async function markPaid(admin: ReturnType<typeof createClient>, isTraining: boolean, orderNumber: string, registrationId: number) {
@@ -49,6 +65,7 @@ async function markPaid(admin: ReturnType<typeof createClient>, isTraining: bool
 // "төлөгдсөн" гэдгээс нь саатуулахгүй — зөвхөн ebarimt_data-д алдааг хадгална.
 async function createEbarimt(
   admin: ReturnType<typeof createClient>,
+  config: QpayConfig,
   orderNumber: string,
   paymentId: string | undefined,
   receiptType: string | null,
@@ -57,7 +74,7 @@ async function createEbarimt(
 ) {
   try {
     if (!paymentId) throw new Error("payment_id ирсэнгүй.");
-    const res = await fetch(`${QPAY_BASE_URL}/v2/ebarimt_v3/create`, {
+    const res = await fetch(`${config.baseUrl}/v2/ebarimt_v3/create`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -76,12 +93,6 @@ async function createEbarimt(
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (CONFIG_ERROR) {
-    return new Response(JSON.stringify({ error: CONFIG_ERROR }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
   try {
     // QPay's callback carries ?kind&ref (see qpay-create-invoice); the browser sends a JSON body.
     // A callback is only a hint: the invoice id comes from our database and QPay is asked again.
@@ -111,7 +122,7 @@ serve(async (req) => {
     // төлөгдсөн invoice-ийн дугаараар үнэтэй захиалгыг "төлөгдсөн" болгож болно.
     const { data: record, error: recErr } = isTraining
       ? await admin.from("training_registrations").select("qpay_invoice_id").eq("id", registrationId).single()
-      : await admin.from("orders").select("qpay_invoice_id, subtotal, delivery_fee, receipt_type, register_number, ebarimt_data").eq("order_number", orderNumber).single();
+      : await admin.from("orders").select("qpay_invoice_id, subtotal, delivery_fee, receipt_type, register_number, ebarimt_data, branch").eq("order_number", orderNumber).single();
     if (recErr || !record || !record.qpay_invoice_id || (!ref && record.qpay_invoice_id !== String(invoiceId))) {
       return new Response(JSON.stringify({ error: "Нэхэмжлэл энэ захиалгад хамаарахгүй байна." }), {
         status: 403,
@@ -122,16 +133,24 @@ serve(async (req) => {
     const expectedAmount = isTraining
       ? TRAINING_FEE
       : Number(record.subtotal || 0) + Number(record.delivery_fee || 0);
+    // Сургалт үргэлж CUPPA-гийн мерчантаар л явна, салбараар шүүгдэхгүй.
+    const config = qpayConfigFor(isTraining ? "cuppa" : normalizeBranch(record.branch));
+    if (config.configError) {
+      return new Response(JSON.stringify({ error: config.configError }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (String(invoiceId).startsWith("DEMO-")) {
       const createdAt = Number(String(invoiceId).split("-")[1] || 0);
-      const paid = DEMO_MODE && createdAt > 0 && Date.now() - createdAt >= DEMO_AUTO_PAY_MS;
+      const paid = config.demoMode && createdAt > 0 && Date.now() - createdAt >= DEMO_AUTO_PAY_MS;
       if (paid) await markPaid(admin, isTraining, orderNumber, registrationId);
       return reply({ paid, paidAmount: paid ? undefined : 0, demo: true });
     }
 
-    const token = await getQpayToken();
-    const checkRes = await fetch(`${QPAY_BASE_URL}/v2/payment/check`, {
+    const token = await getQpayToken(config);
+    const checkRes = await fetch(`${config.baseUrl}/v2/payment/check`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ object_type: "INVOICE", object_id: invoiceId, offset: { page_number: 1, page_limit: 100 } }),
@@ -146,7 +165,7 @@ serve(async (req) => {
       await markPaid(admin, isTraining, orderNumber, registrationId);
       // И-баримтыг нэг л удаа үүсгэнэ — дахин polling хийх бүрт давтахгүй.
       if (!isTraining && !record.ebarimt_data) {
-        await createEbarimt(admin, orderNumber, paidRow?.payment_id, record.receipt_type, record.register_number, token);
+        await createEbarimt(admin, config, orderNumber, paidRow?.payment_id, record.receipt_type, record.register_number, token);
       }
     }
 

@@ -3,14 +3,29 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const QPAY_BASE_URL = Deno.env.get("QPAY_BASE_URL") || "https://merchant-sandbox.qpay.mn";
-const QPAY_CLIENT_ID = Deno.env.get("QPAY_CLIENT_ID") || "";
-const QPAY_CLIENT_SECRET = Deno.env.get("QPAY_CLIENT_SECRET") || "";
-const QPAY_INVOICE_CODE = Deno.env.get("QPAY_INVOICE_CODE") || "";
-const DEMO_MODE = !QPAY_CLIENT_ID || !QPAY_CLIENT_SECRET || !QPAY_INVOICE_CODE;
-const CONFIG_ERROR = !DEMO_MODE && !Deno.env.get("QPAY_BASE_URL")
-  ? "QPAY_CLIENT_ID/SECRET/INVOICE_CODE тохируулсан ч QPAY_BASE_URL тохируулаагүй байна. Sandbox руу чимээгүй унахаас сэргийлж энд зогсоов — жинхэнэ мерчант хаягаа (QPAY_BASE_URL) тодорхой тохируулна уу."
-  : "";
+
+// Салбар бүр өөр өөрийн QPay мерчанттай байж болно: CUPPA одоогийн (угтваргүй)
+// хувьсагчаа, UP/Яармаг харин _UP/_YARMAG угтвартай хувьсагчаа ашиглана.
+// Тухайн салбарын мэдээлэл тохируулаагүй бол зөвхөн тэр салбарт нь DEMO горим
+// хэвээр ажиллана — бусад салбарт бодит мерчант тохируулсан эсэхээс үл хамаарна.
+type Branch = "cuppa" | "up" | "yarmag";
+const BRANCH_SUFFIX: Record<Branch, string> = { cuppa: "", up: "_UP", yarmag: "_YARMAG" };
+function normalizeBranch(value: unknown): Branch {
+  return value === "up" || value === "yarmag" ? value : "cuppa";
+}
+function qpayConfigFor(branch: Branch) {
+  const suf = BRANCH_SUFFIX[branch];
+  const clientId = Deno.env.get(`QPAY_CLIENT_ID${suf}`) || "";
+  const clientSecret = Deno.env.get(`QPAY_CLIENT_SECRET${suf}`) || "";
+  const invoiceCode = Deno.env.get(`QPAY_INVOICE_CODE${suf}`) || "";
+  const baseUrlRaw = Deno.env.get(`QPAY_BASE_URL${suf}`) || "";
+  const demoMode = !clientId || !clientSecret || !invoiceCode;
+  const configError = !demoMode && !baseUrlRaw
+    ? `${branch.toUpperCase()} салбар: QPAY_CLIENT_ID${suf}/SECRET${suf}/INVOICE_CODE${suf} тохируулсан ч QPAY_BASE_URL${suf} тохируулаагүй байна. Sandbox руу чимээгүй унахаас сэргийлж энд зогсоов — жинхэнэ мерчант хаягаа тодорхой тохируулна уу.`
+    : "";
+  return { branch, baseUrl: baseUrlRaw || "https://merchant-sandbox.qpay.mn", clientId, clientSecret, invoiceCode, demoMode, configError };
+}
+type QpayConfig = ReturnType<typeof qpayConfigFor>;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -21,12 +36,13 @@ const corsHeaders = {
 const DEMO_QR_PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 
-let cachedToken: { token: string; expiresAt: number } | null = null;
+const tokenCache = new Map<string, { token: string; expiresAt: number }>();
 
-async function getQpayToken(): Promise<string> {
-  if (cachedToken && cachedToken.expiresAt > Date.now()) return cachedToken.token;
-  const basic = btoa(`${QPAY_CLIENT_ID}:${QPAY_CLIENT_SECRET}`);
-  const res = await fetch(`${QPAY_BASE_URL}/v2/auth/token`, {
+async function getQpayToken(config: QpayConfig): Promise<string> {
+  const cached = tokenCache.get(config.clientId);
+  if (cached && cached.expiresAt > Date.now()) return cached.token;
+  const basic = btoa(`${config.clientId}:${config.clientSecret}`);
+  const res = await fetch(`${config.baseUrl}/v2/auth/token`, {
     method: "POST",
     headers: { Authorization: `Basic ${basic}` },
   });
@@ -35,20 +51,14 @@ async function getQpayToken(): Promise<string> {
   // QPay sends expires_in as a Unix timestamp (seconds), not as a lifetime.
   const expiresIn = Number(json.expires_in) || 3600;
   const expiresAt = expiresIn > 1e9 ? expiresIn * 1000 : Date.now() + expiresIn * 1000;
-  cachedToken = { token: json.access_token, expiresAt: expiresAt - 60000 };
-  return cachedToken.token;
+  tokenCache.set(config.clientId, { token: json.access_token, expiresAt: expiresAt - 60000 });
+  return json.access_token;
 }
 
 const TRAINING_FEE = 50000;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (CONFIG_ERROR) {
-    return new Response(JSON.stringify({ error: CONFIG_ERROR }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
   try {
     const { orderNumber, registrationId, phone, description, kind } = await req.json();
     const isTraining = kind === "training";
@@ -57,6 +67,7 @@ serve(async (req) => {
 
     let amount: number;
     let senderInvoiceNo: string;
+    let orderBranch: Branch = "cuppa"; // сургалт үргэлж CUPPA-гийн мерчантаар л явна, салбараар шүүгдэхгүй
 
     // АЮУЛГҮЙ БАЙДАЛ: orderNumber/registrationId-г хөтчөөс итгэж авахгүй — тухайн
     // захиалга/бүртгэлийн утасны дугаартай таарч байгаа эсэхийг шалгана. Эс бөгөөс
@@ -98,7 +109,7 @@ serve(async (req) => {
       }
       const { data: order, error: orderErr } = await admin
         .from("orders")
-        .select("subtotal, delivery_fee, phone")
+        .select("subtotal, delivery_fee, phone, branch")
         .eq("order_number", orderNumber)
         .single();
       if (orderErr || !order || order.phone !== String(phone).trim()) {
@@ -109,11 +120,20 @@ serve(async (req) => {
       }
       amount = Number(order.subtotal || 0) + Number(order.delivery_fee || 0);
       senderInvoiceNo = orderNumber;
+      orderBranch = normalizeBranch(order.branch);
+    }
+
+    const config = qpayConfigFor(orderBranch);
+    if (config.configError) {
+      return new Response(JSON.stringify({ error: config.configError }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     let result: { invoiceId: string; qrText: string; qrImage: string; urls: unknown[]; demo: boolean };
 
-    if (DEMO_MODE) {
+    if (config.demoMode) {
       result = {
         invoiceId: `DEMO-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         qrText: `DEMO-QPAY-${senderInvoiceNo}`,
@@ -122,12 +142,12 @@ serve(async (req) => {
         demo: true,
       };
     } else {
-      const token = await getQpayToken();
-      const invRes = await fetch(`${QPAY_BASE_URL}/v2/invoice`, {
+      const token = await getQpayToken(config);
+      const invRes = await fetch(`${config.baseUrl}/v2/invoice`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          invoice_code: QPAY_INVOICE_CODE,
+          invoice_code: config.invoiceCode,
           sender_invoice_no: senderInvoiceNo,
           invoice_receiver_code: "terminal",
           invoice_description: description || (isTraining ? `CUPPA сургалт ${senderInvoiceNo}` : `CUPPA захиалга ${senderInvoiceNo}`),
