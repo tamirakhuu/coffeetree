@@ -79,7 +79,7 @@ async function createEbarimt(
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         payment_id: paymentId,
-        ebarimt_receiver_type: receiptType === "company" ? "COMPANY" : "CITIZEN",
+        ebarimt_receiver_type: receiptType === "company" ? "84" : "83",
         ebarimt_receiver: receiptType === "company" ? (registerNumber || "") : "",
       }),
     });

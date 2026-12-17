@@ -14,8 +14,8 @@ const env = {
 };
 globalThis.Deno = { env: { get: (k) => env[k] } };
 const orders = {
-  'C-1': { order_number: 'C-1', phone: '99112233', subtotal: 40000, delivery_fee: 0, payment_status: 'unpaid', branch: 'cuppa' },
-  'U-1': { order_number: 'U-1', phone: '99112233', subtotal: 20000, delivery_fee: 0, payment_status: 'unpaid', branch: 'up' },
+  'C-1': { order_number: 'C-1', phone: '99112233', subtotal: 40000, delivery_fee: 0, payment_status: 'unpaid', branch: 'cuppa', receipt_type: 'individual' },
+  'U-1': { order_number: 'U-1', phone: '99112233', subtotal: 20000, delivery_fee: 0, payment_status: 'unpaid', branch: 'up', receipt_type: 'company', register_number: '12345678' },
   'Y-1': { order_number: 'Y-1', phone: '99112233', subtotal: 10000, delivery_fee: 0, payment_status: 'unpaid', branch: 'yarmag' },
 };
 globalThis.createClient = () => ({
@@ -24,7 +24,7 @@ globalThis.createClient = () => ({
     update: (patch) => ({ eq: async (_, v) => { Object.assign(orders[v], patch); return {}; } }),
   }),
 });
-let paidAmount = 0, tokenFetches = 0, callbackUrl, lastInvoiceCode, lastAuthHeader, lastCheckAuthHeader;
+let paidAmount = 0, tokenFetches = 0, callbackUrl, lastInvoiceCode, lastAuthHeader, lastCheckAuthHeader, lastEbarimtBody;
 globalThis.fetch = async (url, init) => {
   if (url.endsWith('/v2/auth/token')) {
     tokenFetches++;
@@ -41,7 +41,11 @@ globalThis.fetch = async (url, init) => {
     lastCheckAuthHeader = init.headers.Authorization;
     return Response.json({ paid_amount: paidAmount, rows: paidAmount ? [{ payment_status: 'PAID', payment_id: 'P1' }] : [] });
   }
-  return Response.json({}); // ebarimt_v3/create fallback; harmless for this test
+  if (url.endsWith('/v2/ebarimt_v3/create')) {
+    lastEbarimtBody = JSON.parse(init.body);
+    return Response.json({ id: 'EB-1' });
+  }
+  return Response.json({});
 };
 
 const dir = await mkdtemp(join(tmpdir(), 'qpay-'));
@@ -96,6 +100,8 @@ try {
   assert.equal(orders['U-1'].payment_status, 'paid');
   assert.equal(lastAuthHeader, `Basic ${btoa('id-up:secret-up')}`, 'checking a UP order must authenticate with UP\'s own credentials');
   assert.equal(lastCheckAuthHeader, `Bearer t${tokenFetches}`, 'the payment/check call must use the token just fetched for UP');
+  assert.equal(lastEbarimtBody.ebarimt_receiver_type, '84', 'QPay expects "84" for a company receiver, not "COMPANY"');
+  assert.equal(lastEbarimtBody.ebarimt_receiver, '12345678', 'company receipts must carry the register number');
   console.log('PASS checking a UP order authenticates against its own QPay merchant, not CUPPA\'s');
 
   // Яармаг's DEMO invoice still auto-pays after the demo window, scoped to that branch alone.
@@ -119,6 +125,8 @@ try {
   const okRes = await check(new Request(cuppaCallback));
   assert.equal(await okRes.text(), 'SUCCESS');
   assert.equal(orders['C-1'].payment_status, 'paid');
+  assert.equal(lastEbarimtBody.ebarimt_receiver_type, '83', 'QPay expects "83" for an individual receiver, not "CITIZEN"');
+  assert.equal(lastEbarimtBody.ebarimt_receiver, '', 'an individual receipt carries no register number');
 
   const beforeTokens = tokenFetches;
   const realNow2 = Date.now;
