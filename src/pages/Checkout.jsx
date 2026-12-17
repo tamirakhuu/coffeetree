@@ -3,7 +3,7 @@ import { money } from "../utils/format.js";
 import { DataContext } from "../context/DataContext.jsx";
 import React, { useState, useContext, useRef } from "react";
 import { freePumpProducts } from "../utils/products.js";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, TriangleAlert } from "lucide-react";
 import { computeLineTotal, DELIVERY_FEE, FREE_DELIVERY_THRESHOLD } from "../api.js";
 import LocationPicker from "../components/LocationPicker.jsx";
 
@@ -173,11 +173,21 @@ export default function Checkout({ cart, subtotal, onConfirm, onBack }) {
               cursor: valid ? "pointer" : "not-allowed",
             }}>Баталгаажуулах</button>
           ) : (
-            <button disabled={submitting} onClick={handlePayClick} style={{
+            <>
+              <div style={{
+                display: "flex", alignItems: "flex-start", gap: 8, marginTop: 16,
+                background: T.cream, border: `1px solid ${T.line}`, borderRadius: 10, padding: "10px 12px",
+                fontFamily: "'Ubuntu', sans-serif", fontSize: 12, color: T.inkSoft, lineHeight: 1.5,
+              }}>
+                <TriangleAlert size={15} color={T.cherry} style={{ flexShrink: 0, marginTop: 1 }} />
+                <span>Онлайнаар захиалсан барааг буцаах боломжгүй. Төлбөрөө баталгаажуулахын өмнө бараа, тоо хэмжээгээ сайтар шалгана уу.</span>
+              </div>
+              <button disabled={submitting} onClick={handlePayClick} style={{
               width: "100%", marginTop: 16, background: T.cherry, color: "#fff", border: "none",
               borderRadius: 999, padding: "15px", fontFamily: "'Ubuntu', sans-serif", fontWeight: 700, fontSize: 15.5,
               cursor: submitting ? "not-allowed" : "pointer", opacity: submitting ? 0.7 : 1,
             }}>{submitting ? "Түр хүлээнэ үү..." : "Төлбөр төлөх"}</button>
+            </>
           )}
         </div>
       </div>

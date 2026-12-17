@@ -101,6 +101,7 @@ try {
   await page.getByRole('button', { name: 'Очиж авах(Саруул зах)', exact: true }).click();
   await page.getByRole('button', { name: 'Хувь хүн', exact: true }).click();
   await page.getByRole('button', { name: 'Баталгаажуулах', exact: true }).click();
+  await page.getByText('Онлайнаар захиалсан барааг буцаах боломжгүй', { exact: false }).waitFor();
   await page.getByRole('button', { name: 'Төлбөр төлөх', exact: true }).click();
   await page.waitForURL('**/payment');
   await page.getByRole('heading', { name: 'QPay-ээр төлөх' }).waitFor();
