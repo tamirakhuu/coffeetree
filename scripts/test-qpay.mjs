@@ -135,6 +135,17 @@ try {
   Date.now = realNow2;
   assert.equal(tokenFetches, beforeTokens + 1, 'expired token is fetched again');
   console.log('PASS QPay invoice, callback, underpayment, wrong invoice and token expiry');
+
+  // qpay-create-invoice is still running old, branch-unaware code in production, so it
+  // invoices every branch through CUPPA's own merchant. qpay-check-payment must fall back
+  // to CUPPA's credentials for a branch with no merchant of its own, or an already-paid
+  // order like this would be stuck "unverifiable" forever.
+  orders['Y-2'] = { order_number: 'Y-2', phone: '99112233', subtotal: 5000, delivery_fee: 0, payment_status: 'unpaid', branch: 'yarmag', qpay_invoice_id: 'INV-LEGACY-1' };
+  paidAmount = 5000;
+  await check(post({ invoiceId: 'INV-LEGACY-1', orderNumber: 'Y-2' }));
+  assert.equal(orders['Y-2'].payment_status, 'paid', 'a real (non-DEMO) invoice for a branch with no merchant of its own must still be checkable');
+  assert.equal(lastAuthHeader, `Basic ${btoa('id:secret')}`, 'a branch with no merchant of its own must fall back to CUPPA\'s credentials, not empty ones');
+  console.log('PASS a branch with no merchant of its own falls back to CUPPA\'s credentials for an already-real invoice');
 } finally {
   await rm(dir, { recursive: true, force: true });
 }

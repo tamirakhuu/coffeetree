@@ -15,13 +15,21 @@ function normalizeBranch(value: unknown): Branch {
 }
 function qpayConfigFor(branch: Branch) {
   const suf = BRANCH_SUFFIX[branch];
-  const clientId = Deno.env.get(`QPAY_CLIENT_ID${suf}`) || "";
-  const clientSecret = Deno.env.get(`QPAY_CLIENT_SECRET${suf}`) || "";
-  const baseUrlRaw = Deno.env.get(`QPAY_BASE_URL${suf}`) || "";
-  const demoMode = !clientId || !clientSecret;
-  const configError = !demoMode && !baseUrlRaw
+  const branchClientId = Deno.env.get(`QPAY_CLIENT_ID${suf}`) || "";
+  const branchClientSecret = Deno.env.get(`QPAY_CLIENT_SECRET${suf}`) || "";
+  const branchBaseUrl = Deno.env.get(`QPAY_BASE_URL${suf}`) || "";
+  const demoMode = !branchClientId || !branchClientSecret;
+  const configError = !demoMode && !branchBaseUrl
     ? `${branch.toUpperCase()} салбар: QPAY_CLIENT_ID${suf}/SECRET${suf} тохируулсан ч QPAY_BASE_URL${suf} тохируулаагүй байна. Sandbox руу чимээгүй унахаас сэргийлж энд зогсоов — жинхэнэ мерчант хаягаа тодорхой тохируулна уу.`
     : "";
+  // qpay-create-invoice хараахан салбар тус бүрийн мерчант рүү шилжээгүй үед (CUPPA-гийн
+  // дансаар л бүх захиалгыг нэхэмжилдэг) ирсэн invoiceId нь DEMO- биш жинхэнэ байж болно —
+  // ийм үед энэ салбарын өөрийн creds байхгүй ч CUPPA-гийнхаар шалгана, эс бөгөөс аль хэдийн
+  // төлөгдсөн захиалга мөнхөд "эрх баталгаажсангүй" болно. demoMode нь DEMO- нэхэмжлэлийн
+  // автомат төлөлтийг зөвхөн тухайн салбарын өөрийн creds байгаа эсэхээр л шийднэ.
+  const clientId = branchClientId || Deno.env.get("QPAY_CLIENT_ID") || "";
+  const clientSecret = branchClientSecret || Deno.env.get("QPAY_CLIENT_SECRET") || "";
+  const baseUrlRaw = branchBaseUrl || Deno.env.get("QPAY_BASE_URL") || "";
   return { branch, baseUrl: baseUrlRaw || "https://merchant-sandbox.qpay.mn", clientId, clientSecret, demoMode, configError };
 }
 type QpayConfig = ReturnType<typeof qpayConfigFor>;
