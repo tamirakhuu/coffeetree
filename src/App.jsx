@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
 import { fetchBootstrap, submitOrder, computeLineTotal, revertExpiredDiscount, createQpayInvoice } from "./api.js";
 import { supabase } from "./supabaseClient.js";
-import { T, FONT_IMPORT, primaryBtn } from "./theme.js";
+import { T, primaryBtn } from "./theme.js";
 import { slugify, viewFromLocation, pathForView, branchFromPath, BRANCH_ROOTS, BRANCH_OPTIONS } from "./routing.js";
 import { filterForBranch, categoryInBranch } from "./data/branchCatalog.js";
 import { DataContext } from "./context/DataContext.jsx";
@@ -263,7 +263,6 @@ export default function App() {
   if (SITE_CLOSED) {
     return (
       <div style={{ minHeight: "100vh", background: T.paper, display: "flex", alignItems: "center", justifyContent: "center", padding: 30, textAlign: "center" }}>
-        <style>{FONT_IMPORT}</style>
         <div style={{ maxWidth: 440 }}>
           <img src="/cuppa-logo1.png" alt="CUPPA" style={{ height: 70, marginBottom: 18 }} />
           <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 20, fontWeight: 700, color: T.ink, marginBottom: 10 }}>Сайт түр хугацаагаар зогссон байна</div>
@@ -277,7 +276,6 @@ export default function App() {
   if (dataStatus === "error") {
     return (
       <div style={{ minHeight: "100vh", background: T.paper, display: "flex", alignItems: "center", justifyContent: "center", padding: 30, textAlign: "center" }}>
-        <style>{FONT_IMPORT}</style>
         <div style={{ maxWidth: 460 }}>
           <ShieldAlert size={30} color={T.cherry} style={{ marginBottom: 12 }} />
           <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 20, fontWeight: 700, color: T.ink, marginBottom: 10 }}>CuppA-тай холбогдож чадсангүй</div>
@@ -349,7 +347,6 @@ export default function App() {
   return (
     <DataContext.Provider value={scopedData}>
       <div style={{ background: T.paper, minHeight: "100vh", display: "flex", flexDirection: "column", fontFamily: "'Ubuntu', sans-serif" }}>
-        <style>{FONT_IMPORT}</style>
         <Header setView={setView} cartCount={cartCount} wishCount={wishlist.length}
           onOpenCart={() => setCartOpen(true)} onSearch={handleSearch} branch={branch} onSwitchBranch={handleSwitchBranch} />
         <main style={{ flex: 1 }}><Suspense fallback={<PageLoading />}>{body}</Suspense></main>
