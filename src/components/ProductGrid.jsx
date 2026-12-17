@@ -22,7 +22,7 @@ export function ProductGrid({ items, onOpen, onQuickAdd, wishlist, onToggleWish,
           <button onClick={() => setVisible((v) => v + PAGE_SIZE)} style={{
             fontFamily: "'Ubuntu', sans-serif", fontSize: 13.5, fontWeight: 600, color: T.ink,
             background: T.card, border: `1px solid ${T.line}`, borderRadius: 999, padding: "11px 26px", cursor: "pointer",
-          }}>Дараах үзэх</button>
+          }}> → </button>
         </div>
       )}
     </>
