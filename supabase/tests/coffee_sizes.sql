@@ -15,7 +15,7 @@ begin
 
   result := public.submit_order('Test', '00000000', null, 'individual', null, 'pickup',
     jsonb_build_array(jsonb_build_object('product_id',p,'option_type','size_1kg','qty',1),
-      jsonb_build_object('product_id',p,'option_type','size_250g','qty',2)));
+      jsonb_build_object('product_id',p,'option_type','size_250g','qty',2)), gen_random_uuid());
   assert (result->>'subtotal')::numeric = 168000, 'Server prices must match selected sizes';
   select coffee_sizes into sizes from public.products where id = p;
   assert (sizes->'size_1kg'->>'stock')::int = 1, '1kg stock';
@@ -32,7 +32,7 @@ begin
   begin
     perform public.submit_order('Test','00000000',null,'individual',null,'pickup',
       jsonb_build_array(jsonb_build_object('product_id',p,'option_type','size_250g','qty',1),
-        jsonb_build_object('product_id',p,'option_type','size_1kg','qty',2)));
+        jsonb_build_object('product_id',p,'option_type','size_1kg','qty',2)), gen_random_uuid());
   exception when others then rejected := true; end;
   assert rejected, 'Overselling must fail';
   assert (select coffee_sizes = sizes from public.products where id = p), 'Failed order must roll back all sizes';
@@ -40,7 +40,7 @@ begin
   rejected := false;
   begin
     perform public.submit_order('Test','00000000',null,'individual',null,'pickup',
-      jsonb_build_array(jsonb_build_object('product_id',p,'option_type','unit','qty',1)));
+      jsonb_build_array(jsonb_build_object('product_id',p,'option_type','unit','qty',1)), gen_random_uuid());
   exception when others then rejected := true; end;
   assert rejected, 'Old cart option must fail after conversion';
 
@@ -55,7 +55,7 @@ begin
   assert (select (coffee_sizes->'size_1kg'->>'stock')::int = 1 from public.products where id = p), 'Restore must not touch other size';
 
   result := public.submit_order('Test','00000000',null,'individual',null,'pickup',
-    jsonb_build_array(jsonb_build_object('product_id',other_p,'option_type','unit','qty',1)));
+    jsonb_build_array(jsonb_build_object('product_id',other_p,'option_type','unit','qty',1)), gen_random_uuid());
   assert (result->>'subtotal')::numeric = 15000, 'Legacy pricing';
   select warehouse_unit_stock into saved_stock from public.products where id = other_p;
   assert saved_stock = 3, 'Legacy stock';
@@ -64,7 +64,7 @@ begin
     coffee_sizes = '{"size_1kg":{"price":100000,"stock":2,"original_price":120000},"size_250g":{"price":34000,"stock":5,"original_price":38000}}'
     where id = p;
   result := public.submit_order('Test','00000000',null,'individual',null,'pickup',
-    jsonb_build_array(jsonb_build_object('product_id',p,'option_type','size_250g','qty',1)));
+    jsonb_build_array(jsonb_build_object('product_id',p,'option_type','size_250g','qty',1)), gen_random_uuid());
   assert (result->>'subtotal')::numeric = 38000, 'Expired size discount uses original server price';
 end $$;
 rollback;

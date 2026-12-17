@@ -847,6 +847,9 @@ create policy "admin read scheduled registrations" on public.training_registrati
 drop policy if exists "admin delete scheduled registrations" on public.training_registrations;
 create policy "admin delete scheduled registrations" on public.training_registrations for delete to authenticated using (public.is_admin());
 grant select, delete on public.training_registrations to authenticated;
+alter table public.training_registrations add column if not exists training_type text not null default 'menu';
+alter table public.training_registrations drop constraint if exists training_registrations_training_type_check;
+alter table public.training_registrations add constraint training_registrations_training_type_check check (training_type in ('menu', 'barista'));
 
 create table if not exists public.training_sessions (
   training_date date primary key check (extract(isodow from training_date) in (6, 7)),
@@ -865,6 +868,14 @@ using (is_active and training_date >= (now() at time zone 'Asia/Ulaanbaatar')::d
 drop policy if exists "admin training schedule" on public.training_sessions;
 create policy "admin training schedule" on public.training_sessions for all to authenticated
 using (public.is_admin()) with check (public.is_admin());
+alter table public.training_sessions add column if not exists training_type text not null default 'menu';
+alter table public.training_sessions drop constraint if exists training_sessions_training_type_check;
+alter table public.training_sessions add constraint training_sessions_training_type_check check (training_type in ('menu', 'barista'));
+alter table public.training_sessions drop constraint if exists training_sessions_pkey;
+alter table public.training_sessions add constraint training_sessions_pkey primary key (training_type, training_date);
+alter table public.training_sessions drop constraint if exists training_sessions_training_date_check;
+alter table public.training_sessions drop constraint if exists training_sessions_weekday_check;
+alter table public.training_sessions add constraint training_sessions_weekday_check check (training_type <> 'menu' or extract(isodow from training_date) in (6, 7));
 
 create or replace function public.touch_training_session() returns trigger
 language plpgsql set search_path = public as $$
@@ -883,11 +894,11 @@ create or replace function public.reserve_training_seat() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if new.training_date is null or new.training_date < (now() at time zone 'Asia/Ulaanbaatar')::date
-    or extract(isodow from new.training_date) not in (6, 7) then
+    or (new.training_type = 'menu' and extract(isodow from new.training_date) not in (6, 7)) then
     raise exception 'Ирээдүйн Бямба эсвэл Ням гарагийн сургалтыг сонгоно уу.';
   end if;
   update public.training_sessions set remaining_seats = remaining_seats - 1
-    where training_date = new.training_date and is_active and remaining_seats > 0;
+    where training_date = new.training_date and training_type = new.training_type and is_active and remaining_seats > 0;
   if not found then raise exception 'Энэ сургалтын бүртгэл хаалттай эсвэл суудал дүүрсэн байна.'; end if;
   new.schedule_reserved := true;
   return new;
@@ -900,7 +911,8 @@ create or replace function public.restore_training_seat() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if old.schedule_reserved then
-    update public.training_sessions set remaining_seats = remaining_seats + 1 where training_date = old.training_date;
+    update public.training_sessions set remaining_seats = remaining_seats + 1
+      where training_date = old.training_date and training_type = old.training_type;
   end if;
   return old;
 end $$;
@@ -921,29 +933,32 @@ drop trigger if exists protect_training_reservation on public.training_registrat
 create trigger protect_training_reservation before update on public.training_registrations
 for each row execute function public.protect_training_reservation();
 
-create or replace function public.register_scheduled_training(p_name text, p_phone text, p_training_date date, p_request_id uuid)
+drop function if exists public.register_scheduled_training(text,text,date,uuid);
+create or replace function public.register_scheduled_training(p_name text, p_phone text, p_training_date date, p_request_id uuid, p_training_type text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare r public.training_registrations%rowtype;
 begin
   if p_request_id is null or nullif(trim(p_name), '') is null or length(trim(p_name)) > 200
-    or p_phone is null or trim(p_phone) !~ '^[0-9]{8}$' then
+    or p_phone is null or trim(p_phone) !~ '^[0-9]{8}$'
+    or p_training_type not in ('menu', 'barista') then
     raise exception 'Нэр, 8 оронтой утасны дугаараа зөв оруулна уу.';
   end if;
   perform pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0));
   select * into r from public.training_registrations where booking_key = p_request_id;
   if found then
-    if r.name <> trim(p_name) or r.phone <> trim(p_phone) or r.training_date is distinct from p_training_date then
+    if r.name <> trim(p_name) or r.phone <> trim(p_phone) or r.training_date is distinct from p_training_date
+      or r.training_type is distinct from p_training_type then
       raise exception 'Бүртгэлийн мэдээлэл өөрчлөгдсөн байна.';
     end if;
     return to_jsonb(r.id);
   end if;
   -- QPay холбогдоогүй тул бүртгэл шууд баталгаажна (төлбөр газар дээр нь хийгдэнэ).
-  insert into public.training_registrations(name, phone, training_date, payment_status, booking_key)
-    values (trim(p_name), trim(p_phone), p_training_date, 'confirmed', p_request_id) returning * into r;
+  insert into public.training_registrations(name, phone, training_date, payment_status, booking_key, training_type)
+    values (trim(p_name), trim(p_phone), p_training_date, 'confirmed', p_request_id, p_training_type) returning * into r;
   return to_jsonb(r.id);
 end $$;
-revoke all on function public.register_scheduled_training(text,text,date,uuid) from public;
-grant execute on function public.register_scheduled_training(text,text,date,uuid) to anon, authenticated;
+revoke all on function public.register_scheduled_training(text,text,date,uuid,text) from public;
+grant execute on function public.register_scheduled_training(text,text,date,uuid,text) to anon, authenticated;
 revoke all on function public.reserve_training_seat() from public, anon, authenticated;
 revoke all on function public.restore_training_seat() from public, anon, authenticated;
 
@@ -1408,7 +1423,8 @@ begin
     'name', r.name,
     'trainingDate', r.training_date,
     'paymentStatus', r.payment_status,
-    'createdAt', r.created_at
+    'createdAt', r.created_at,
+    'trainingType', r.training_type
   ) order by r.training_date desc), '[]'::jsonb)
   into result
   from training_registrations r
@@ -1459,7 +1475,7 @@ commit;
 select
   'run-all-updates: training schedule ready' as update_status,
   to_regclass('public.training_sessions')::text as training_table,
-  to_regprocedure('public.register_scheduled_training(text,text,date,uuid)')::text as registration_function,
+  to_regprocedure('public.register_scheduled_training(text,text,date,uuid,text)')::text as registration_function,
   has_table_privilege('authenticated', 'public.training_sessions', 'INSERT,UPDATE') as admin_table_access,
   (select changed_products from public.stock_topup_runs where operation='approved-even-topup-2026-10-06') as stock_topup_products;
 
@@ -1471,11 +1487,13 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not old.schedule_reserved then return new; end if;
   if new.payment_status = 'expired' and old.payment_status is distinct from 'expired' then
-    update public.training_sessions set remaining_seats = remaining_seats + 1 where training_date = old.training_date;
+    update public.training_sessions set remaining_seats = remaining_seats + 1
+      where training_date = old.training_date and training_type = old.training_type;
   elsif old.payment_status = 'expired' and new.payment_status is distinct from 'expired' then
     -- хугацаа дууссаны дараа төлбөр орвол суудлыг буцааж авна
     -- shortcut: суудал дүүрсэн бол нэгээр хэтэрч болно; жинхэнэ QPay холбоход нэхэмжлэлд хугацаа тавина
-    update public.training_sessions set remaining_seats = greatest(remaining_seats - 1, 0) where training_date = old.training_date;
+    update public.training_sessions set remaining_seats = greatest(remaining_seats - 1, 0)
+      where training_date = old.training_date and training_type = old.training_type;
   end if;
   return new;
 end $$;
@@ -1491,7 +1509,7 @@ for each row when (old.payment_status is distinct from 'expired') execute functi
 create or replace function public.expire_stale_trainings() returns void
 language sql security definer set search_path = public as $$
   update public.training_registrations set payment_status = 'expired'
-  where payment_status = 'pending' and schedule_reserved and created_at < now() - interval '30 minutes';
+  where payment_status = 'confirmed' and schedule_reserved and created_at < now() - interval '30 minutes';
 $$;
 revoke all on function public.expire_stale_trainings(), public.sync_training_seat() from public, anon, authenticated;
 

@@ -9,7 +9,8 @@ export async function testTrainingSQL(db) {
     const { rows: [next] } = await db.query('select ($1::date + 1)::text as sunday, ($1::date + 2)::text as monday', [saturday]);
     await db.query('insert into training_sessions(training_date, remaining_seats) values ($1, 1), ($2, 2)', [saturday, next.sunday]);
     const snapshot = (await db.query('select updated_at::text from training_sessions where training_date=$1', [saturday])).rows[0].updated_at;
-    const register = (date, key, phone = '99112233') => db.query('select register_scheduled_training($1,$2,$3,$4) as id', ['Training Test', phone, date, key]);
+    const register = (date, key, phone = '99112233', type = 'menu') =>
+      db.query('select register_scheduled_training($1,$2,$3,$4,$5) as id', ['Training Test', phone, date, key, type]);
     const failed = async operation => {
       await db.exec('savepoint expected_error');
       await assert.rejects(operation);
@@ -41,6 +42,21 @@ export async function testTrainingSQL(db) {
     await db.query('delete from training_registrations where id=$1', [first]);
     assert.equal((await db.query('select remaining_seats from training_sessions where training_date=$1', [saturday])).rows[0].remaining_seats, 1, 'Deleted booking restores its seat');
     assert.equal((await db.query('select remaining_seats from training_sessions where training_date=$1', [next.sunday])).rows[0].remaining_seats, 1, 'Other date stock unaffected');
+
+    await db.query('insert into training_sessions(training_date, remaining_seats, training_type) values ($1, 3, $2)', [next.monday, 'barista']);
+    const baristaId = (await register(next.monday, '66666666-6666-4666-8666-666666666666', '99112255', 'barista')).rows[0].id;
+    assert.equal((await db.query("select remaining_seats from training_sessions where training_date=$1 and training_type='barista'", [next.monday])).rows[0].remaining_seats, 2, 'Barista course accepts a non-weekend start date');
+    await failed(() => register(next.monday, '77777777-7777-4777-8777-777777777777', '99112266', 'menu'));
+    await failed(() => register(saturday, '88888888-8888-4888-8888-888888888888', '99112277', 'vip'));
+    await db.query("insert into training_sessions(training_date, remaining_seats, training_type) values ($1, 4, 'barista') on conflict do nothing", [saturday]);
+    const menuSeatsBefore = (await db.query("select remaining_seats from training_sessions where training_date=$1 and training_type='menu'", [saturday])).rows[0].remaining_seats;
+    await register(saturday, '99999999-9999-4999-8999-999999999999', '99112288', 'barista');
+    assert.equal((await db.query("select remaining_seats from training_sessions where training_date=$1 and training_type='menu'", [saturday])).rows[0].remaining_seats, menuSeatsBefore, "Booking the barista session sharing saturday's date leaves the menu session's capacity untouched");
+    assert.equal((await db.query("select remaining_seats from training_sessions where training_date=$1 and training_type='barista'", [saturday])).rows[0].remaining_seats, 3, 'Menu and barista sessions on the same date have independent capacity pools');
+    const lookup = (await db.query('select lookup_training_by_phone($1) as result', ['99112255'])).rows[0].result;
+    assert.equal(lookup[0].id, baristaId, 'lookup_training_by_phone finds the barista registration');
+    assert.equal(lookup[0].trainingType, 'barista', 'lookup_training_by_phone reports the course type');
+
     await db.query("insert into training_sessions(training_date,remaining_seats) values ('2099-06-07',4) on conflict do nothing");
     const oldSeats = (await db.query("select remaining_seats from training_sessions where training_date='2099-06-07'")).rows[0].remaining_seats;
     await db.query('delete from training_registrations where id=90001');

@@ -9,7 +9,7 @@ export async function testPowderSQL(db) {
   };
   await db.query('insert into products(id,name,powder_sizes) values (98001,$1,$2::jsonb)', ['Powder container', JSON.stringify(sizes)]);
   const order = async (size, qty) => (await db.query(
-    "select submit_order('Test','99112233','','personal','','pickup',$1::jsonb) as result",
+    "select submit_order('Test','99112233','','personal','','pickup',$1::jsonb,gen_random_uuid()) as result",
     [JSON.stringify([{ product_id: 98001, option_type: size, qty }])],
   )).rows[0].result;
   for (const [size, option] of Object.entries(sizes)) {
@@ -40,7 +40,7 @@ export async function testPowderSQL(db) {
     variant_large: {label:'750 ml',price:12000,stock:8,bulk_qty:5,bulk_price:10000},
   })]);
   for (const [key,qty,total,label] of [['variant_small',5,40000,'300 ml'],['variant_large',5,50000,'750 ml']]) {
-    await db.query("select submit_order('Test','99112233','','personal','','pickup',$1::jsonb)",
+    await db.query("select submit_order('Test','99112233','','personal','','pickup',$1::jsonb,gen_random_uuid())",
       [JSON.stringify([{product_id:98002,option_type:key,qty}])]);
     const item = (await db.query('select option_label,line_total from order_items where product_id=98002 and option_type=$1',[key])).rows[0];
     assert.equal(item.option_label,label);

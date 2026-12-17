@@ -4,9 +4,9 @@ export async function testExpiryAndRateLimit(db) {
   await db.exec('begin');
   try {
     const { rows: [d] } = await db.query(`select ((now() at time zone 'Asia/Ulaanbaatar')::date + (13 - extract(isodow from now() at time zone 'Asia/Ulaanbaatar')::int))::text as sat`);
-    await db.query('insert into training_sessions(training_date, remaining_seats) values ($1, 1) on conflict (training_date) do update set remaining_seats = 1', [d.sat]);
+    await db.query("insert into training_sessions(training_date, remaining_seats) values ($1, 1) on conflict (training_type, training_date) do update set remaining_seats = 1", [d.sat]);
     const seats = async () => (await db.query('select remaining_seats n from training_sessions where training_date=$1', [d.sat])).rows[0].n;
-    const register = (i) => db.query('select register_scheduled_training($1,$2,$3,$4) as id', ['Expiry', '99112233', d.sat, `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`]);
+    const register = (i) => db.query('select register_scheduled_training($1,$2,$3,$4,$5) as id', ['Expiry', '99112233', d.sat, `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, 'menu']);
     const status = (id, s) => db.query('update training_registrations set payment_status=$2 where id=$1', [id, s]);
 
     const id = (await register(1)).rows[0].id;

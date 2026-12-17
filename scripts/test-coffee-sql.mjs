@@ -60,6 +60,7 @@ try {
   console.log('PASS Storage admin upload/read, customer and anonymous upload denied');
   assert.deepEqual((await db.query('select name,payment_status,schedule_reserved from training_registrations where id=90001')).rows[0],
     { name: 'Existing student', payment_status: 'paid', schedule_reserved: false });
+  assert.equal((await db.query('select training_type from training_registrations where id=90001')).rows[0].training_type, 'menu', 'A pre-migration registration backfills to the menu type');
   assert.equal((await db.query('select count(*)::int as n from subcategories where category_id = 90001')).rows[0].n, 8);
   assert.equal((await db.query('select name from subcategories where id = 90001')).rows[0].name, 'Custom');
   assert.equal((await db.query('select name from subcategories where id = 90002')).rows[0].name, 'Соруул');
