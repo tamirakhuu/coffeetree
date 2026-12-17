@@ -1361,8 +1361,25 @@ end $$;
 revoke all on function public.cancel_order(text) from public, anon;
 grant execute on function public.cancel_order(text) to authenticated;
 
+alter table orders add column if not exists status_changed_at timestamptz not null default now();
+
+create or replace function public.orders_set_status_changed_at() returns trigger
+language plpgsql as $$
+begin
+  if new.status is distinct from old.status then
+    new.status_changed_at := now();
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists orders_status_changed_at_trg on orders;
+create trigger orders_status_changed_at_trg before update on orders
+  for each row execute function public.orders_set_status_changed_at();
+
 -- Утасны дугаараар хэн ч эрхийн шалгалтгүй дуудна (anon): энд хувийн мэдээлэл бүү нэм
 -- (бараа, дүн, хаяг, байгууллагын регистрийн дугаар зэрэг) — зөвхөн захиалгын төлөв харуулна.
+-- Хүргэгдсэн/хүлээлгэн өгсөн захиалга төлөв өөрчлөгдснөөс хойш 24 цагийн турш хэрэглэгчид
+-- харагдсаар байж, зөвхөн тэгээд л жагсаалтаас гардаг (шууд алга болохгүй).
 create or replace function public.lookup_orders_by_phone(p_phone text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare result jsonb;
@@ -1374,7 +1391,8 @@ begin
       'deliveryMethod', o.delivery_method, 'createdAt', o.created_at
     ) as order_json
     from orders o
-    where o.phone = p_phone and o.status not in ('handed_over', 'done')
+    where o.phone = p_phone
+      and (o.status not in ('handed_over', 'done') or o.status_changed_at > now() - interval '24 hours')
   ) sub;
   return result;
 end;
