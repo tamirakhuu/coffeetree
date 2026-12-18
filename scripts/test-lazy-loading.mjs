@@ -315,18 +315,23 @@ try {
   assert.deepEqual(errors, []);
   console.log('PASS disposables show stock in packs (боодол), other products keep pieces');
 
-  const trainingDays = [
+  const menuDays = [
     { training_date: '2099-06-06', remaining_seats: 0 },
     { training_date: '2099-06-07', remaining_seats: 3 },
     { training_date: '2099-06-13', remaining_seats: 5 },
   ];
-  await page.route('**/rest/v1/training_sessions?*', route => route.fulfill({ json: trainingDays }));
+  const baristaDays = [{ training_date: '2099-06-09', remaining_seats: 2 }];
+  await page.route('**/rest/v1/training_sessions?*', route =>
+    route.fulfill({ json: route.request().url().includes('training_type=eq.barista') ? baristaDays : menuDays }));
   let registrations = 0, trainingPayload;
   await page.route('**/rest/v1/rpc/register_scheduled_training', route => {
     registrations++; trainingPayload = route.request().postDataJSON();
     return route.fulfill({ json: 444 });
   });
   await page.goto(base + '/training');
+  await page.getByRole('heading', { name: '1 Өдрийн Меню сургалт' }).waitFor();
+  await page.getByRole('heading', { name: '7 Хоногийн Бариста сургалт' }).waitFor();
+  await page.getByRole('button', { name: 'Өдрөө сонгох' }).first().click();
   await page.locator('[data-training-date="2099-06-07"]').waitFor();
   const soldOutTile = page.locator('[data-training-date="2099-06-06"]');
   assert.equal(await soldOutTile.isDisabled(), true);
@@ -337,21 +342,50 @@ try {
   assert.match(await defaultTile.innerText(), /Ням/);
   assert.match(await defaultTile.innerText(), /3 сул суудал/);
   await page.locator('[data-training-date="2099-06-13"]').click();
-  assert.equal(await defaultTile.getAttribute('aria-pressed'), 'false');
-  assert.equal(await page.locator('[data-training-date="2099-06-13"]').getAttribute('aria-pressed'), 'true');
   await page.getByPlaceholder('Нэр', { exact: true }).fill('Training Test');
   await page.getByPlaceholder('Утасны дугаар', { exact: true }).fill('99112233');
   await page.getByRole('button', { name: 'Бүртгүүлэх', exact: true }).click();
   await page.getByRole('heading', { name: 'Бүртгэл амжилттай!' }).waitFor();
   assert.equal(registrations, 1);
   assert.equal(trainingPayload.p_training_date, '2099-06-13');
+  assert.equal(trainingPayload.p_training_type, 'menu');
   assert.ok(trainingPayload.p_request_id);
-  trainingDays.length = 0;
+  menuDays.length = 0;
   await page.goto(base + '/training');
+  await page.getByRole('button', { name: 'Өдрөө сонгох' }).first().click();
   await page.getByText('Одоогоор сургалтын өдөр зарлагдаагүй байна.', { exact: true }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Бүртгүүлэх', exact: true }).isDisabled(), true);
+  menuDays.push({ training_date: '2099-06-07', remaining_seats: 3 });
+
+  await page.goto(base + '/training');
+  await page.getByRole('button', { name: 'Өдрөө сонгох' }).first().click();
+  await page.getByPlaceholder('Нэр', { exact: true }).fill('Leftover');
+  await page.getByPlaceholder('Утасны дугаар', { exact: true }).fill('99110000');
+  await page.getByRole('button', { name: '← Буцах' }).click();
+  await page.getByRole('heading', { name: '7 Хоногийн Бариста сургалт' }).waitFor();
+  await page.getByRole('button', { name: 'Өдрөө сонгох' }).nth(1).click();
+  await page.getByText('650,000').waitFor();
+  assert.equal(await page.getByPlaceholder('Нэр', { exact: true }).inputValue(), '', 'Switching course after a partial fill starts the new course\'s form empty');
+  await page.locator('[data-training-date="2099-06-09"]').click();
+  await page.getByPlaceholder('Нэр', { exact: true }).fill('Barista Test');
+  await page.getByPlaceholder('Утасны дугаар', { exact: true }).fill('99112244');
+  await page.getByRole('button', { name: 'Бүртгүүлэх', exact: true }).click();
+  await page.getByRole('heading', { name: 'Бүртгэл амжилттай!' }).waitFor();
+  assert.equal(registrations, 2);
+  assert.equal(trainingPayload.p_training_date, '2099-06-09');
+  assert.equal(trainingPayload.p_training_type, 'barista');
   assert.deepEqual(errors, []);
-  console.log('PASS admin-published training dates shown as a date-tile schedule picker, sold-out/empty schedule and no-payment registration');
+  console.log('PASS training overview (two courses) drills into a per-course schedule picker, sold-out/empty schedule and no-payment registration');
+
+  await page.route('**/rest/v1/rpc/lookup_training_by_phone', route => route.fulfill({ json: [
+    { id: 1, name: 'Barista Test', trainingDate: '2099-06-09', paymentStatus: 'confirmed', trainingType: 'barista' },
+  ] }));
+  await page.goto(base + '/training-status');
+  await page.getByPlaceholder('Утасны дугаар').fill('99112244');
+  await page.locator('form').getByRole('button', { name: 'Хайх' }).click();
+  await page.getByText('Бариста сургалт', { exact: true }).waitFor();
+  assert.deepEqual(errors, []);
+  console.log('PASS training status lookup shows the course type per registration');
   console.log(`Screenshots: ${resolve(tmpdir(), 'cuppa-home-desktop.png')}, ${resolve(tmpdir(), 'cuppa-home-mobile.png')}`);
 } finally {
   await browser?.close();

@@ -69,7 +69,12 @@ export default function TrainingStatusPage({ setView }) {
                 <div style={{ fontFamily: "'Ubuntu', sans-serif", fontWeight: 700, fontSize: 15, color: T.ink }}>
                   {formatMnDate(new Date(r.trainingDate + "T00:00:00"))}
                 </div>
-                <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12, color: T.inkSoft, marginTop: 2 }}>{r.name}</div>
+                <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12, color: T.inkSoft, marginTop: 2 }}>
+                  {r.name}
+                  <span style={{ background: T.cream, color: T.inkSoft, fontSize: 11, fontWeight: 600, padding: "3px 8px", borderRadius: 999, fontFamily: "'Ubuntu', sans-serif", marginLeft: 8 }}>
+                    {r.trainingType === "barista" ? "Бариста сургалт" : "Меню сургалт"}
+                  </span>
+                </div>
               </div>
               <TrainingPaymentBadge status={r.paymentStatus} />
             </div>

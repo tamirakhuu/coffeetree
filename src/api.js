@@ -130,12 +130,13 @@ export async function lookupOrdersByPhone({ phone }) {
   return data || [];
 }
 
-export async function registerTraining({ name, phone, trainingDate, requestId }) {
+export async function registerTraining({ name, phone, trainingDate, trainingType, requestId }) {
   const { data, error } = await supabase.rpc("register_scheduled_training", {
     p_name: name.trim(),
     p_phone: phone.trim(),
     p_training_date: trainingDate,
     p_request_id: requestId,
+    p_training_type: trainingType,
   });
   if (error) throw new Error(error.message);
   return data;
@@ -167,10 +168,10 @@ export async function checkQpayPayment({ invoiceId, orderNumber, registrationId,
   return data;
 }
 
-export async function getTrainingSlots() {
+export async function getTrainingSlots(trainingType) {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date());
   const { data, error } = await supabase.from('training_sessions')
-    .select('training_date,remaining_seats').eq('is_active', true).gte('training_date', today).order('training_date');
+    .select('training_date,remaining_seats').eq('is_active', true).eq('training_type', trainingType).gte('training_date', today).order('training_date');
   if (error) throw new Error(error.message);
   return data || [];
 }
