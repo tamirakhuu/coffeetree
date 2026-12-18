@@ -38,8 +38,8 @@ try {
   await page.evaluate(() => saveTrainingSession());
   assert.equal(await page.evaluate(() => writes.at(-1).remaining_seats), 0);
   await page.evaluate(() => {
-    trainingSessions=[{training_date:'2099-06-07',remaining_seats:7,is_active:true,updated_at:'2099-01-01T00:00:00Z'}];
-    openTrainingSession('2099-06-07');
+    trainingSessions=[{training_date:'2099-06-07',training_type:'menu',remaining_seats:7,is_active:true,updated_at:'2099-01-01T00:00:00Z'}];
+    openTrainingSession('2099-06-07', 'menu');
   });
   assert.equal(await page.locator('#ts-date').isDisabled(), true);
   await page.fill('#ts-seats', '12');
@@ -47,6 +47,15 @@ try {
   await page.evaluate(() => saveTrainingSession());
   assert.equal(await page.evaluate(() => writes.at(-1).remaining_seats), 12);
   assert.equal(await page.evaluate(() => writes.at(-1).is_active), false);
-  assert.deepEqual(await page.evaluate(() => filters), [['training_date','2099-06-07'],['updated_at','2099-01-01T00:00:00Z']]);
+  assert.deepEqual(await page.evaluate(() => filters), [['training_date', '2099-06-07'], ['training_type', 'menu'], ['updated_at', '2099-01-01T00:00:00Z']]);
+
+  await page.evaluate(() => openTrainingSession());
+  await page.evaluate(() => { document.getElementById('ts-type').value = 'barista'; document.getElementById('ts-type').dispatchEvent(new Event('change')); });
+  assert.equal(await page.locator('#ts-date').getAttribute('type'), 'date');
+  await page.fill('#ts-date', '2099-06-10'); // a Wednesday — must be accepted since barista allows any day
+  await page.fill('#ts-seats', '5');
+  await page.evaluate(() => saveTrainingSession());
+  assert.equal(await page.evaluate(() => writes.at(-1).training_type), 'barista');
+  assert.equal(await page.evaluate(() => writes.at(-1).training_date), '2099-06-10');
   console.log('PASS admin weekend-only options, manual free seats, invalid quantities, closure and concurrent-edit precondition');
 } finally { await browser.close(); }

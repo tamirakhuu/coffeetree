@@ -2088,8 +2088,8 @@ function renderTrainingSchedule() {
   document.getElementById('trainingScheduleError').textContent = trainingScheduleError;
   document.getElementById('trainingScheduleTable').innerHTML = trainingSessions.map(s => {
     const day = new Date(s.training_date + 'T00:00:00').getDay();
-    return `<tr><td>${s.training_date} (${day === 6 ? 'Бямба' : 'Ням'})</td><td>${s.remaining_seats}</td><td>${s.is_active ? 'Нээлттэй' : 'Хаалттай'}</td><td><button class="btn btn-outline btn-sm" onclick="openTrainingSession('${s.training_date}')">Засах</button></td></tr>`;
-  }).join('') || '<tr><td colspan="4" class="empty">Сургалтын өдөр нэмээгүй байна</td></tr>';
+    return `<tr><td>${s.training_date} (${day === 6 ? 'Бямба' : 'Ням'})</td><td>${s.training_type === 'barista' ? 'Бариста' : 'Меню'}</td><td>${s.remaining_seats}</td><td>${s.is_active ? 'Нээлттэй' : 'Хаалттай'}</td><td><button class="btn btn-outline btn-sm" onclick="openTrainingSession('${s.training_date}','${s.training_type}')">Засах</button></td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="empty">Сургалтын өдөр нэмээгүй байна</td></tr>';
 }
 async function loadTrainingSchedule() {
   const { data, error } = await sb.from('training_sessions').select('*').order('training_date');
@@ -2109,15 +2109,28 @@ function trainingWeekendOptions(month, selected = '') {
   }
   return options.join('') || '<option value="">Энэ сард сонгох өдөр алга</option>';
 }
-function openTrainingSession(date) {
+function trainingDatePickerHtml(type, date) {
+  if (type === 'barista') {
+    return `<div class="fg"><label for="ts-date">Өдөр (ямар ч гараг)</label><input id="ts-date" type="date" min="${trainingToday()}" value="${date || ''}"></div>`;
+  }
+  const month = (date || trainingToday()).slice(0, 7);
+  return `<div class="fg"><label for="ts-month">Сар</label><input id="ts-month" type="month" min="${trainingToday().slice(0, 7)}" value="${month}" onchange="document.getElementById('ts-date').innerHTML=trainingWeekendOptions(this.value)"></div>
+    <div class="fg"><label for="ts-date">Өдөр (Бямба / Ням)</label><select id="ts-date">${trainingWeekendOptions(month, date)}</select></div>`;
+}
+function openTrainingSession(date, type) {
   const session = trainingSessions.find(s => s.training_date === date);
   openTrainingSession.snapshot = session ? { ...session } : null;
-  const month = (date || trainingToday()).slice(0, 7);
+  type = type || session?.training_type || 'menu';
   openModal(session ? 'Сургалтын өдөр засах' : 'Сургалтын өдөр нэмэх', `
     <div class="form-grid">
-      ${session ? `<div class="fg"><label>Огноо</label><input id="ts-date" value="${date}" disabled></div>` : `
-        <div class="fg"><label for="ts-month">Сар</label><input id="ts-month" type="month" min="${trainingToday().slice(0, 7)}" value="${month}" onchange="document.getElementById('ts-date').innerHTML=trainingWeekendOptions(this.value)"></div>
-        <div class="fg"><label for="ts-date">Өдөр (Бямба / Ням)</label><select id="ts-date">${trainingWeekendOptions(month)}</select></div>`}
+      ${session ? `
+        <div class="fg"><label>Төрөл</label><input value="${type === 'barista' ? 'Бариста сургалт' : 'Цэсний сургалт'}" disabled></div>
+        <div class="fg"><label>Огноо</label><input id="ts-date" value="${date}" disabled></div>` : `
+        <div class="fg"><label for="ts-type">Төрөл</label><select id="ts-type" onchange="document.getElementById('ts-date-wrap').innerHTML=trainingDatePickerHtml(this.value)">
+          <option value="menu" ${type === 'menu' ? 'selected' : ''}>Цэсний сургалт (Бямба/Ням)</option>
+          <option value="barista" ${type === 'barista' ? 'selected' : ''}>Бариста сургалт (ямар ч өдөр)</option>
+        </select></div>
+        <div id="ts-date-wrap" style="display:contents">${trainingDatePickerHtml(type, date)}</div>`}
       <div class="fg"><label for="ts-seats">Одоо байгаа сул суудал</label><input id="ts-seats" type="number" min="0" step="1" value="${session?.remaining_seats ?? ''}"></div>
       <label><input id="ts-active" type="checkbox" ${!session || session.is_active ? 'checked' : ''}> Бүртгэл нээлттэй</label>
       <p>Бүртгэл нэмэгдэхэд сул суудал автоматаар 1-ээр хасагдана. 0 суудалтай эсвэл хаалттай өдөрт шинэ бүртгэл авахгүй.</p>
@@ -2125,17 +2138,18 @@ function openTrainingSession(date) {
 }
 async function saveTrainingSession() {
   const snapshot = openTrainingSession.snapshot;
+  const type = document.getElementById('ts-type')?.value || openTrainingSession.snapshot?.training_type || 'menu';
   const date = document.getElementById('ts-date').value;
   const seatsInput = document.getElementById('ts-seats');
   const seats = Number(seatsInput.value);
   const day = new Date(date + 'T00:00:00').getDay();
-  if (!date || ![0, 6].includes(day) || (!snapshot && date < trainingToday())) { toast('Ирээдүйн Бямба эсвэл Ням гарагийг сонгоно уу.', 'err'); return; }
+  if (!date || (type === 'menu' && ![0, 6].includes(day)) || (!snapshot && date < trainingToday())) { toast('Ирээдүйн Бямба эсвэл Ням гарагийг сонгоно уу.', 'err'); return; }
   if (!seatsInput.value.trim() || !Number.isInteger(seats) || seats < 0 || seats > 2147483647) { toast('Сул суудлыг 0 буюу түүнээс их бүхэл тоогоор оруулна уу.', 'err'); return; }
-  const row = { training_date: date, remaining_seats: seats, is_active: document.getElementById('ts-active').checked };
+  const row = { training_date: date, training_type: type, remaining_seats: seats, is_active: document.getElementById('ts-active').checked };
   const button = document.querySelector('#modalFoot .btn-primary');
   button.disabled = true;
   try {
-    const query = snapshot ? sb.from('training_sessions').update(row).eq('training_date', date).eq('updated_at', snapshot.updated_at) : sb.from('training_sessions').insert(row);
+    const query = snapshot ? sb.from('training_sessions').update(row).eq('training_date', date).eq('training_type', type).eq('updated_at', snapshot.updated_at) : sb.from('training_sessions').insert(row);
     const { data, error } = await query.select();
     if (error) { toast(error.code === '23505' ? 'Энэ өдөр аль хэдийн нэмэгдсэн байна. Засах товчийг ашиглана уу.' : error.message, 'err'); return; }
     if (!data?.length) { toast('Суудлын тоо өөрчлөгдсөн байна. Хуваарийг шинэчлээд дахин засна уу.', 'err'); return; }
@@ -2152,7 +2166,7 @@ function renderTraining() {
   document.getElementById('nb-training').textContent = trainingRegistrations.length;
   const tb = document.getElementById('trainingTable');
   if (!filtered.length) {
-    tb.innerHTML = `<tr><td colspan="6" class="empty">Бүртгэл алга байна</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="7" class="empty">Бүртгэл алга байна</td></tr>`;
     return;
   }
 
@@ -2176,7 +2190,7 @@ function renderTraining() {
     const dateKeys = [...byDate.keys()].sort();
     const dayNumbers = dateKeys.map(date => new Date(date + 'T00:00:00').getDate()).join(', ');
     const monthHeader = `<tr class="pt-batch-header" onclick="toggleTrainingMonth('${key}')" style="cursor:pointer">
-      <td colspan="6" style="background:var(--paper);font-size:12.5px;color:var(--ink);padding:10px 12px;font-weight:700">
+      <td colspan="7" style="background:var(--paper);font-size:12.5px;color:var(--ink);padding:10px 12px;font-weight:700">
         ${open ? '▾' : '▸'} ${m.year} оны ${m.month + 1}-р сар (${dayNumbers}-ны өдөр) · ${m.items.length} бүртгэл
       </td>
     </tr>`;
@@ -2184,12 +2198,13 @@ function renderTraining() {
     const dateBlocks = dateKeys.map(date => {
       const items = byDate.get(date).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
       const d = new Date(date + 'T00:00:00');
-      const dateHeader = `<tr><td colspan="6" style="background:var(--card);font-size:11px;color:var(--ink-soft);padding:6px 12px 2px;font-weight:600">
+      const dateHeader = `<tr><td colspan="7" style="background:var(--card);font-size:11px;color:var(--ink-soft);padding:6px 12px 2px;font-weight:600">
         ${formatMnDate(d)} (${d.getDay() === 6 ? 'Бямба' : d.getDay() === 0 ? 'Ням' : ''}) · ${items.length} бүртгэл
       </td></tr>`;
       const rows = items.map(r => `<tr>
         <td data-th="Огноо"></td>
         <td data-th="Нэр">${escapeHtml(r.name)}</td>
+        <td data-th="Төрөл">${r.training_type === 'barista' ? 'Бариста' : 'Меню'}</td>
         <td class="mono" data-th="Утас">${escapeHtml(r.phone)}</td>
         <td data-th="Төлбөр">${trainingPaymentBadge(r.payment_status)}</td>
         <td style="font-size:12px" data-th="Бүртгүүлсэн">${new Date(r.created_at).toLocaleString('mn-MN')}</td>
