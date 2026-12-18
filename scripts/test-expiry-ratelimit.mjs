@@ -14,8 +14,11 @@ export async function testExpiryAndRateLimit(db) {
     assert.equal(await seats(), 0, 'fresh registration keeps its seat');
     await db.query(`update training_registrations set created_at = now() - interval '31 minutes' where id=$1`, [id]);
     await db.query('select expire_stale_trainings()');
+    assert.equal(await seats(), 0, 'a confirmed (pay-on-site) registration never auto-expires, however old');
+    await db.query("update training_registrations set payment_status='pending' where id=$1", [id]);
     await db.query('select expire_stale_trainings()');
-    assert.equal(await seats(), 1, 'expiry frees the seat exactly once');
+    await db.query('select expire_stale_trainings()');
+    assert.equal(await seats(), 1, 'a stuck pending registration expires exactly once');
     await status(id, 'paid');
     assert.equal(await seats(), 0, 'late payment takes the seat back');
     await status(id, 'expired');

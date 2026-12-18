@@ -23,6 +23,12 @@ try {
     ${code}
     openTrainingSession();
   ` });
+  await page.evaluate(() => {
+    trainingSessions = [{training_date:'2099-06-09',training_type:'barista',remaining_seats:4,is_active:true,updated_at:'2099-01-01T00:00:00Z'}];
+    renderTrainingSchedule();
+  });
+  assert.match(await page.locator('#trainingScheduleTable').innerText(), /Мягмар/, 'a barista session on a Tuesday must show its real weekday, not a Saturday/Sunday guess');
+  await page.evaluate(() => { trainingSessions = []; });
   await page.fill('#ts-month', '2099-06');
   await page.locator('#ts-month').dispatchEvent('change');
   const dates = await page.locator('#ts-date option').evaluateAll(options => options.map(o => o.value));
@@ -57,5 +63,18 @@ try {
   await page.evaluate(() => saveTrainingSession());
   assert.equal(await page.evaluate(() => writes.at(-1).training_type), 'barista');
   assert.equal(await page.evaluate(() => writes.at(-1).training_date), '2099-06-10');
+
+  await page.evaluate(() => {
+    trainingSessions = [
+      {training_date:'2099-06-14',training_type:'menu',remaining_seats:9,is_active:true,updated_at:'2099-02-01T00:00:00Z'},
+      {training_date:'2099-06-14',training_type:'barista',remaining_seats:2,is_active:true,updated_at:'2099-02-02T00:00:00Z'},
+    ];
+    openTrainingSession('2099-06-14', 'barista');
+  });
+  assert.equal(await page.locator('#ts-seats').inputValue(), '2', 'editing the barista row on a shared date must show the barista seats, not the menu row sharing that date');
+  await page.fill('#ts-seats', '6');
+  await page.evaluate(() => saveTrainingSession());
+  assert.equal(await page.evaluate(() => writes.at(-1).training_type), 'barista');
+  assert.deepEqual(await page.evaluate(() => filters.slice(-3)), [['training_date', '2099-06-14'], ['training_type', 'barista'], ['updated_at', '2099-02-02T00:00:00Z']]);
   console.log('PASS admin weekend-only options, manual free seats, invalid quantities, closure and concurrent-edit precondition');
 } finally { await browser.close(); }

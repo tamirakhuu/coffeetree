@@ -140,12 +140,11 @@ export default function TrainingPage({ setView }) {
   const course = courseId ? COURSES[courseId] : null;
 
   const enterBooking = (id) => {
+    if (id !== courseId) { setSessions([]); setScheduleStatus('loading'); }
     setCourseId(id);
     setForm({ name: "", phone: "", date: "" });
     setStatus({ state: "idle", message: "" });
     setSlideIndex(0);
-    setSessions([]);
-    setScheduleStatus('loading');
     setPhase("booking");
   };
 

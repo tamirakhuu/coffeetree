@@ -2084,11 +2084,14 @@ function toggleTrainingMonth(key) {
 function trainingToday() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date());
 }
+function trainingWeekdayLabel(day) {
+  return ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'][day];
+}
 function renderTrainingSchedule() {
   document.getElementById('trainingScheduleError').textContent = trainingScheduleError;
   document.getElementById('trainingScheduleTable').innerHTML = trainingSessions.map(s => {
     const day = new Date(s.training_date + 'T00:00:00').getDay();
-    return `<tr><td>${s.training_date} (${day === 6 ? 'Бямба' : 'Ням'})</td><td>${s.training_type === 'barista' ? 'Бариста' : 'Меню'}</td><td>${s.remaining_seats}</td><td>${s.is_active ? 'Нээлттэй' : 'Хаалттай'}</td><td><button class="btn btn-outline btn-sm" onclick="openTrainingSession('${s.training_date}','${s.training_type}')">Засах</button></td></tr>`;
+    return `<tr><td>${s.training_date} (${trainingWeekdayLabel(day)})</td><td>${s.training_type === 'barista' ? 'Бариста' : 'Меню'}</td><td>${s.remaining_seats}</td><td>${s.is_active ? 'Нээлттэй' : 'Хаалттай'}</td><td><button class="btn btn-outline btn-sm" onclick="openTrainingSession('${s.training_date}','${s.training_type}')">Засах</button></td></tr>`;
   }).join('') || '<tr><td colspan="5" class="empty">Сургалтын өдөр нэмээгүй байна</td></tr>';
 }
 async function loadTrainingSchedule() {
@@ -2118,7 +2121,7 @@ function trainingDatePickerHtml(type, date) {
     <div class="fg"><label for="ts-date">Өдөр (Бямба / Ням)</label><select id="ts-date">${trainingWeekendOptions(month, date)}</select></div>`;
 }
 function openTrainingSession(date, type) {
-  const session = trainingSessions.find(s => s.training_date === date);
+  const session = trainingSessions.find(s => s.training_date === date && (!type || s.training_type === type));
   openTrainingSession.snapshot = session ? { ...session } : null;
   type = type || session?.training_type || 'menu';
   openModal(session ? 'Сургалтын өдөр засах' : 'Сургалтын өдөр нэмэх', `
@@ -2199,7 +2202,7 @@ function renderTraining() {
       const items = byDate.get(date).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
       const d = new Date(date + 'T00:00:00');
       const dateHeader = `<tr><td colspan="7" style="background:var(--card);font-size:11px;color:var(--ink-soft);padding:6px 12px 2px;font-weight:600">
-        ${formatMnDate(d)} (${d.getDay() === 6 ? 'Бямба' : d.getDay() === 0 ? 'Ням' : ''}) · ${items.length} бүртгэл
+        ${formatMnDate(d)} (${trainingWeekdayLabel(d.getDay())}) · ${items.length} бүртгэл
       </td></tr>`;
       const rows = items.map(r => `<tr>
         <td data-th="Огноо"></td>

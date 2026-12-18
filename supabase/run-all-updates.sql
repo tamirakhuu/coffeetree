@@ -1509,7 +1509,7 @@ for each row when (old.payment_status is distinct from 'expired') execute functi
 create or replace function public.expire_stale_trainings() returns void
 language sql security definer set search_path = public as $$
   update public.training_registrations set payment_status = 'expired'
-  where payment_status = 'confirmed' and schedule_reserved and created_at < now() - interval '30 minutes';
+  where payment_status = 'pending' and schedule_reserved and created_at < now() - interval '30 minutes';
 $$;
 revoke all on function public.expire_stale_trainings(), public.sync_training_seat() from public, anon, authenticated;
 

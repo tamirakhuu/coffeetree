@@ -377,6 +377,15 @@ try {
   assert.deepEqual(errors, []);
   console.log('PASS training overview (two courses) drills into a per-course schedule picker, sold-out/empty schedule and no-payment registration');
 
+  await page.goto(base + '/training');
+  await page.getByRole('button', { name: 'Өдрөө сонгох' }).first().click();
+  await page.locator('[data-training-date="2099-06-07"]').waitFor();
+  await page.getByRole('button', { name: '← Буцах' }).click();
+  await page.getByRole('button', { name: 'Өдрөө сонгох' }).first().click();
+  await page.locator('[data-training-date="2099-06-07"]').waitFor({ timeout: 2000 });
+  assert.deepEqual(errors, []);
+  console.log('PASS re-entering the same course after going back shows its already-loaded schedule immediately, not stuck loading');
+
   await page.route('**/rest/v1/rpc/lookup_training_by_phone', route => route.fulfill({ json: [
     { id: 1, name: 'Barista Test', trainingDate: '2099-06-09', paymentStatus: 'confirmed', trainingType: 'barista' },
   ] }));
