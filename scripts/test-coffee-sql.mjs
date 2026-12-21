@@ -70,6 +70,12 @@ try {
   assert.equal((await db.query("select count(*)::int as n from pg_publication_tables where pubname = 'supabase_realtime'")).rows[0].n, 3);
   assert.equal((await db.query("select has_function_privilege('anon', 'decrement_stock(bigint,text,int)', 'execute') as allowed")).rows[0].allowed, false);
   assert.equal((await db.query("select has_function_privilege('anon', 'restore_stock(bigint,text,int)', 'execute') as allowed")).rows[0].allowed, false);
+  await db.exec("insert into products(id,name,warehouse_unit_stock) values (92001,'Extra branches default',0)");
+  assert.deepEqual((await db.query('select extra_branches from products where id=92001')).rows[0].extra_branches, [], 'extra_branches defaults to empty');
+  await db.exec("update products set extra_branches = array['up'] where id=92001");
+  assert.deepEqual((await db.query('select extra_branches from products where id=92001')).rows[0].extra_branches, ['up']);
+  await assert.rejects(db.exec("update products set extra_branches = array['pomona'] where id=92001"), /violates check constraint|products_extra_branches_check/, 'an unknown branch key must be rejected');
+  console.log('PASS products.extra_branches defaults to empty, accepts known branch keys, rejects unknown ones');
   await db.exec(await readFile('supabase/tests/coffee_sizes.sql', 'utf8'));
   await testTrainingSQL(db);
   await testExpiryAndRateLimit(db);
