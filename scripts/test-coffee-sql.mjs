@@ -75,7 +75,8 @@ try {
   await db.exec("update products set extra_branches = array['up'] where id=92001");
   assert.deepEqual((await db.query('select extra_branches from products where id=92001')).rows[0].extra_branches, ['up']);
   await assert.rejects(db.exec("update products set extra_branches = array['pomona'] where id=92001"), /violates check constraint|products_extra_branches_check/, 'an unknown branch key must be rejected');
-  console.log('PASS products.extra_branches defaults to empty, accepts known branch keys, rejects unknown ones');
+  await assert.rejects(db.exec("update products set extra_branches = array['up','yarmag'] where id=92001"), /violates check constraint|products_extra_branches_check/, 'more than one extra branch must be rejected');
+  console.log('PASS products.extra_branches defaults to empty, accepts known branch keys, rejects unknown ones, rejects more than one');
   await db.exec(await readFile('supabase/tests/coffee_sizes.sql', 'utf8'));
   await testTrainingSQL(db);
   await testExpiryAndRateLimit(db);

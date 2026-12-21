@@ -42,7 +42,7 @@
     shelf_life text,
     extra_category_id bigint references categories(id) on delete set null,
     extra_subcategory text,
-    extra_branches text[] not null default '{}' check (extra_branches <@ array['cuppa','up','yarmag']::text[]),
+    extra_branches text[] not null default '{}' check (extra_branches <@ array['cuppa','up','yarmag']::text[] and coalesce(array_length(extra_branches,1),0) <= 1),
     tag text,
     discount_ends_at timestamptz,
     color text default '#6B4226',

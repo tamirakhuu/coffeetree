@@ -33,25 +33,22 @@ try {
     mount();
   ` });
 
-  assert.equal(await page.locator('#pf-branch-cuppa').count(), 1);
-  assert.equal(await page.locator('#pf-branch-up').count(), 1);
-  assert.equal(await page.locator('#pf-branch-yarmag').count(), 1);
-  assert.equal(await page.locator('#pf-branch-cuppa').isChecked(), false, 'no checkbox is pre-checked for a new product');
+  assert.equal(await page.locator('#pf-extra-branch').count(), 1);
+  assert.deepEqual(await page.locator('#pf-extra-branch option').allTextContents(), ['Нэмэлтээр харуулахгүй', 'CUPPA', 'UP', 'Яармаг']);
+  assert.equal(await page.locator('#pf-extra-branch').inputValue(), '', 'no extra branch is pre-selected for a new product');
 
-  await page.locator('#pf-branch-up').check();
+  await page.selectOption('#pf-extra-branch', 'up');
   await page.evaluate(() => saveProduct(null));
   assert.deepEqual(await page.evaluate(() => saved.at(-1).extra_branches), ['up']);
-  console.log('PASS checking UP saves extra_branches: [\'up\']');
+  console.log('PASS selecting UP saves extra_branches: [\'up\']');
 
-  await page.evaluate(() => mount({ extra_branches: ['up', 'yarmag'] }));
-  assert.equal(await page.locator('#pf-branch-up').isChecked(), true, 'editing an existing product restores its previously saved extra branches');
-  assert.equal(await page.locator('#pf-branch-yarmag').isChecked(), true);
-  assert.equal(await page.locator('#pf-branch-cuppa').isChecked(), false);
-  await page.locator('#pf-branch-up').uncheck();
-  await page.locator('#pf-branch-yarmag').uncheck();
+  await page.evaluate(() => mount({ extra_branches: ['yarmag'] }));
+  assert.equal(await page.locator('#pf-extra-branch').inputValue(), 'yarmag', 'editing an existing product restores its previously saved extra branch');
+
+  await page.selectOption('#pf-extra-branch', '');
   await page.evaluate(() => saveProduct(10));
-  assert.deepEqual(await page.evaluate(() => saved.at(-1).extra_branches), [], 'unchecking all boxes saves an empty array, not the stale value');
-  console.log('PASS unchecking all extra-branch boxes clears extra_branches');
+  assert.deepEqual(await page.evaluate(() => saved.at(-1).extra_branches), [], 'selecting "none" saves an empty array, not the stale value');
+  console.log('PASS selecting "none" clears extra_branches');
 
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }

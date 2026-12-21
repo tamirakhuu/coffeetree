@@ -81,7 +81,7 @@ alter table products add column if not exists unit_original_price numeric;
 alter table products add column if not exists box_original_price numeric;
 alter table products add column if not exists extra_branches text[] not null default '{}';
 alter table products drop constraint if exists products_extra_branches_check;
-alter table products add constraint products_extra_branches_check check (extra_branches <@ array['cuppa','up','yarmag']::text[]);
+alter table products add constraint products_extra_branches_check check (extra_branches <@ array['cuppa','up','yarmag']::text[] and coalesce(array_length(extra_branches,1),0) <= 1);
 
 alter table orders add column if not exists delivery_method text default 'pickup';
 alter table orders add column if not exists delivery_fee numeric default 0;
