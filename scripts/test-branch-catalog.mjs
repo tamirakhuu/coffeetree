@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { CUPPA_CATEGORY_IDS, UP_CATEGORY_IDS, YARMAG_CATEGORY_IDS, YARMAG_BRAND_ID, productInBranch, categoryInBranch, filterForBranch, displayCategoryForBranch } from '../src/data/branchCatalog.js';
+import { CUPPA_CATEGORY_IDS, UP_CATEGORY_IDS, YARMAG_CATEGORY_IDS, YARMAG_BRAND_ID, productInBranch, categoryInBranch, categoryVisibleInBranch, filterForBranch, displayCategoryForBranch } from '../src/data/branchCatalog.js';
 import { shapeProduct } from '../src/api.js';
 
 // Pomona item in a UP category (6 = Бариста хэрэгсэл) stays out of UP, shows in CUPPA and Яармаг.
@@ -92,3 +92,27 @@ assert.deepEqual(scopedWithCrossListing.categories.map(c => c.id), [9], 'cross-l
 assert.deepEqual(scopedWithCrossListing.products, [cuppaProductAlsoUp]);
 
 console.log('PASS branchCatalog extraBranches cross-listing and shapeProduct mapping');
+
+// categoryVisibleInBranch: a Pomona product overflowing into CUPPA from a UP-only category (6 = Бариста
+// хэрэгсэл) must pull that category into CUPPA's nav too, even though it's not in CUPPA_CATEGORY_IDS.
+const pomonaCleaner = { categoryId: 6, brandId: YARMAG_BRAND_ID };
+assert.equal(categoryVisibleInBranch(6, 'cuppa', [pomonaCleaner]), true, 'a category must become visible in a branch once a product overflows into it there');
+assert.equal(categoryInBranch(6, 'cuppa'), false, 'the static category list itself must stay unchanged');
+
+// With no such product present, the category must stay invisible there (matches the static-only result).
+assert.equal(categoryVisibleInBranch(6, 'cuppa', [upKettle]), false);
+
+// extraBranches must NOT pull a category along with it — only natural (category/brand) membership does.
+// This preserves cross-listing's original guarantee: an admin cross-listing a product into another branch
+// must not also inject its origin category into that branch's navigation.
+const crossListedOnly = { categoryId: 1, brandId: 9, extraBranches: ['up'] };
+assert.equal(categoryVisibleInBranch(1, 'up', [crossListedOnly]), false, 'extraBranches-only membership must not make the product\'s category visible in the target branch');
+
+// Full integration: filterForBranch must include the overflow category in its categories result.
+const scopedWithOverflowCategory = filterForBranch({
+  categories: [{ id: 1, name: 'Кофе' }, { id: 6, name: 'Бариста хэрэгсэл' }, { id: 9, name: 'Цай/Цайны хэрэгсэл' }],
+  products: [coffee, upKettle, pomonaCleaner],
+}, 'cuppa');
+assert.deepEqual(scopedWithOverflowCategory.categories.map(c => c.id).sort(), [1, 6], 'CUPPA category nav must include a category only reachable via Pomona overflow');
+
+console.log('PASS categoryVisibleInBranch adds overflow categories to branch nav without extraBranches leaking category membership');

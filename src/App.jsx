@@ -5,7 +5,7 @@ import { fetchBootstrap, submitOrder, computeLineTotal, revertExpiredDiscount, c
 import { supabase } from "./supabaseClient.js";
 import { T, primaryBtn } from "./theme.js";
 import { slugify, viewFromLocation, pathForView, branchFromPath, BRANCH_ROOTS, BRANCH_OPTIONS } from "./routing.js";
-import { filterForBranch, categoryInBranch } from "./data/branchCatalog.js";
+import { filterForBranch, categoryVisibleInBranch } from "./data/branchCatalog.js";
 import { DataContext } from "./context/DataContext.jsx";
 import { Toast } from "./components/Toast.jsx";
 import { ScrollToTopButton } from "./components/ScrollToTopButton.jsx";
@@ -58,8 +58,8 @@ export default function App() {
   };
   const [cart, setCart] = useState(() => loadJSON(cartKey(branch)));
   const [wishlist, setWishlist] = useState(() => loadJSON(wishlistKey(branch)));
-  const categoryRedirectTarget = view.name === "category" && !categoryInBranch(view.categoryId, branch)
-    ? (categoryInBranch(view.categoryId, "cuppa") ? "cuppa" : categoryInBranch(view.categoryId, "up") ? "up" : null)
+  const categoryRedirectTarget = view.name === "category" && !categoryVisibleInBranch(view.categoryId, branch, data.products)
+    ? (categoryVisibleInBranch(view.categoryId, "cuppa", data.products) ? "cuppa" : categoryVisibleInBranch(view.categoryId, "up", data.products) ? "up" : null)
     : null;
   useEffect(() => {
     if (categoryRedirectTarget) {
