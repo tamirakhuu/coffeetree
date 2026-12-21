@@ -30,7 +30,9 @@ export function categoryVisibleInBranch(categoryId, branch, products) {
 
 export function filterForBranch({ categories, products }, branch) {
   return {
-    categories: categories.filter((c) => categoryVisibleInBranch(c.id, branch, products)),
+    categories: categories
+      .filter((c) => categoryVisibleInBranch(c.id, branch, products))
+      .map((c) => (categoryInBranch(c.id, branch) ? c : { ...c, sub: [] })),
     products: products.filter((p) => productInBranch(p, branch)),
   };
 }

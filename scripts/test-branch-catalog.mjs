@@ -116,3 +116,16 @@ const scopedWithOverflowCategory = filterForBranch({
 assert.deepEqual(scopedWithOverflowCategory.categories.map(c => c.id).sort(), [1, 6], 'CUPPA category nav must include a category only reachable via Pomona overflow');
 
 console.log('PASS categoryVisibleInBranch adds overflow categories to branch nav without extraBranches leaking category membership');
+
+// filterForBranch must strip an overflow-only category's full static sub list (the UP store's whole
+// taxonomy for it) down to nothing, so only the branch-visible product's own subcategory shows through.
+const baristaCategory = { id: 6, name: 'Бариста хэрэгсэл', sub: ['Portafilter', 'Tamper/Tamper matte', 'Цэвэрлэгээ', 'Shot glass'] };
+const pomonaCleanerWithSub = { ...pomonaCleaner, sub: 'Цэвэрлэгээ' };
+const scopedOverflow = filterForBranch({ categories: [baristaCategory], products: [pomonaCleanerWithSub] }, 'cuppa');
+assert.deepEqual(scopedOverflow.categories[0].sub, [], 'an overflow-only category must not carry over the other branch\'s full subcategory list');
+
+// A natively-present category keeps its full configured sub list untouched.
+const scopedNative = filterForBranch({ categories: [{ id: 1, name: 'Кофе', sub: ['Шош', 'Нунтагласан'] }], products: [coffee] }, 'cuppa');
+assert.deepEqual(scopedNative.categories[0].sub, ['Шош', 'Нунтагласан'], 'a native category\'s configured sub list must stay as-is');
+
+console.log('PASS filterForBranch strips an overflow category\'s sub list to what\'s actually branch-visible');
