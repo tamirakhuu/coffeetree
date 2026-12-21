@@ -206,6 +206,12 @@ export default function App() {
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
 
   const openProduct = (p) => setView({ name: "product", productId: p.id });
+  const openProductInBranch = (p, targetBranch) => {
+    localStorage.setItem("cuppa:branch:chosen", targetBranch);
+    setBranchChosen(true);
+    navigate(pathForView({ name: "product", productId: p.id }, data.brands, targetBranch));
+    flash(`${BRANCH_OPTIONS.find((o) => o.branch === targetBranch)?.label} дэлгүүр рүү шиллээ`);
+  };
   const backFromProduct = () => {
     if (location.key !== "default") navigate(-1);
     else navigate(BRANCH_ROOTS[branch]);
@@ -292,7 +298,8 @@ export default function App() {
   if (view.name === "product") {
     const product = data.products.find((p) => p.id === view.productId);
     body = <ProductDetail product={product} onBack={backFromProduct} onOpen={openProduct} wishlist={wishlist}
-      onAddToCart={addToCart} onQuickAdd={quickAdd} isWished={product ? wishlist.includes(product.id) : false} onToggleWish={toggleWish} />;
+      onAddToCart={addToCart} onQuickAdd={quickAdd} isWished={product ? wishlist.includes(product.id) : false} onToggleWish={toggleWish}
+      branch={branch} onOpenInBranch={openProductInBranch} />;
   } else if (view.name === "home" && branch === "cuppa" && !branchChosen) {
     body = <BranchSelect onChoose={(b) => {
       localStorage.setItem("cuppa:branch:chosen", b);

@@ -21,9 +21,13 @@ try {
   const base = `http://127.0.0.1:${server.address().port}`;
   const cuppaProduct = { id: 1, name: 'Test Coffee', category_id: 1, brand_id: 1, subcategory: 'Beans', origin: 'Mongolia', tag: 'бестселлэр', images: ['/cuppa-logo.png'], unit_label: '250g', unit_price: 20000, warehouse_unit_stock: 10, web_unit_stock: 10 };
   const upProduct = { ...cuppaProduct, id: 2, name: 'Test Tea', category_id: 9, brand_id: 3 };
-  const categories = [{ id: 1, name: 'Кофе', icon: 'CoffeeBean' }, { id: 9, name: 'Цай/Цайны хэрэгсэл', icon: 'CoffeeBean' }];
+  // A Pomona-brand item in a UP-only category overflows into CUPPA, while a plain item in that same
+  // category/subcategory stays UP-only — exercising the "similar products from another branch" prompt.
+  const pomonaBaristaTool = { ...cuppaProduct, id: 10, name: 'Pomona Barista Tool', category_id: 6, brand_id: 1, subcategory: 'Цэвэрлэгээ' };
+  const upOnlyBrush = { ...cuppaProduct, id: 11, name: 'UP Only Brush', category_id: 6, brand_id: 3, subcategory: 'Цэвэрлэгээ' };
+  const categories = [{ id: 1, name: 'Кофе', icon: 'CoffeeBean' }, { id: 9, name: 'Цай/Цайны хэрэгсэл', icon: 'CoffeeBean' }, { id: 6, name: 'Бариста хэрэгсэл', icon: 'CoffeeBean' }];
   const brands = [{ id: 1, name: 'Test Brand' }, { id: 3, name: 'Tea Brand' }];
-  const products = [cuppaProduct, upProduct];
+  const products = [cuppaProduct, upProduct, pomonaBaristaTool, upOnlyBrush];
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === base) return route.continue();
@@ -89,6 +93,29 @@ try {
 
   assert.deepEqual(errors, [], 'no runtime errors');
   console.log('PASS off-branch /category/:id links redirect to the correct branch instead of 404ing');
+
+  // A "similar products" card from another branch must show which branch it's sold in, and ask before
+  // switching there instead of just silently opening the off-branch product in the current branch context.
+  await page.evaluate(() => localStorage.setItem('cuppa:branch:chosen', 'cuppa'));
+  await page.goto(base + '/product/10');
+  await page.locator('main h1').waitFor();
+  const similarCard = page.locator('.cuppa-product-card', { hasText: 'UP Only Brush' });
+  await similarCard.waitFor();
+  assert.match(await similarCard.innerText(), /UP дэлгүүрт байгаа/, 'off-branch similar product must show which branch it belongs to');
+
+  await similarCard.getByText('UP Only Brush').click();
+  await page.getByText('UP дэлгүүр рүү шилжих үү?').waitFor();
+  await page.getByRole('button', { name: 'Болих' }).click();
+  assert.equal(new URL(page.url()).pathname, '/product/10', 'canceling the switch must not navigate away');
+
+  await similarCard.getByText('UP Only Brush').click();
+  await page.getByRole('button', { name: 'Тийм, шилжих' }).click();
+  await page.waitForURL('**/up/product/11');
+  await page.getByRole('heading', { name: 'UP Only Brush' }).waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem('cuppa:branch:chosen')), 'up', 'confirming the switch must persist the new branch choice');
+
+  assert.deepEqual(errors, [], 'no runtime errors');
+  console.log('PASS off-branch similar products show their branch and prompt before switching to it');
 } finally {
   await browser?.close();
   await new Promise(r => server.close(r));

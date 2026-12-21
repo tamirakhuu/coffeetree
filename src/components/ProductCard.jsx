@@ -6,7 +6,7 @@ import { DataContext } from "../context/DataContext.jsx";
 import { ProductArt } from "./ProductArt.jsx";
 import { availableOptionTypes } from "../utils/products.js";
 
-export function ProductCard({ product, onOpen, isWished, onToggleWish, variant }) {
+export function ProductCard({ product, onOpen, isWished, onToggleWish, variant, badge }) {
   const { brands } = useContext(DataContext);
   const brand = brands.find((b) => b.id === product.brandId);
   const optionType = availableOptionTypes(product)[0] || "unit";
@@ -21,8 +21,15 @@ export function ProductCard({ product, onOpen, isWished, onToggleWish, variant }
       display: "flex", flexDirection: "column", boxShadow: inkCard ? "0 4px 16px rgba(36,28,20,.35)" : "0 1px 4px rgba(36,28,20,.12)",
       transition: "transform .15s ease, box-shadow .15s ease",
     }}>
-      <div style={{ cursor: "pointer", borderBottom: `1px solid ${T.line}` }} onClick={() => onOpen(product)}>
+      <div style={{ cursor: "pointer", borderBottom: `1px solid ${T.line}`, position: "relative" }} onClick={() => onOpen(product)}>
         <ProductArt product={product} />
+        {badge && (
+          <span style={{
+            position: "absolute", top: 10, left: 10, background: T.ink, color: "#fff",
+            fontFamily: "'Ubuntu', sans-serif", fontSize: 11, fontWeight: 600,
+            padding: "4px 10px", borderRadius: 999,
+          }}>{badge}</span>
+        )}
       </div>
       <div style={{ padding: "14px 16px 16px", display: "flex", flexDirection: "column", gap: 6, flex: 1 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
