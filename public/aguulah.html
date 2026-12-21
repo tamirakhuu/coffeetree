@@ -738,7 +738,7 @@ function render(){
   $('#add-commit').textContent = addMode === 'add' ? 'Нэмэх хүсэлт илгээх' : 'Хасах хүсэлт илгээх';
   const aq = $('#add-q').value, ar = results(aq, 'add');
   $('#add-results').hidden = !aq; $('#add-results').innerHTML = ar;
-  $('#add-list').innerHTML = addDraft.map(r => draftRow(r)).join('')
+  $('#add-list').innerHTML = [...addDraft].reverse().map(r => draftRow(r)).join('')
     || `<div class="empty">Хайж сонгоно уу.</div>`;
 
   syncRequestRows();
