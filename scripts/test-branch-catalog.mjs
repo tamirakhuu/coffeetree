@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { CUPPA_CATEGORY_IDS, UP_CATEGORY_IDS, YARMAG_CATEGORY_IDS, YARMAG_BRAND_ID, productInBranch, categoryInBranch, filterForBranch, displayCategoryForBranch } from '../src/data/branchCatalog.js';
+import { shapeProduct } from '../src/api.js';
 
 // Pomona item in a UP category (6 = Бариста хэрэгсэл) stays out of UP, shows in CUPPA and Яармаг.
 const saucePump = { categoryId: 6, brandId: YARMAG_BRAND_ID };
@@ -64,3 +65,30 @@ assert.equal(adePulpYarmag.name, 'Pulp');
 assert.deepEqual(adePulpYarmag.sub, ['Pulp']);
 
 console.log('PASS branchCatalog filtering rules');
+
+// shapeProduct maps extra_branches to extraBranches, defaulting missing/null to [].
+assert.deepEqual(shapeProduct({}).extraBranches, []);
+assert.deepEqual(shapeProduct({ extra_branches: ['up'] }).extraBranches, ['up']);
+
+// extraBranches is additive: a CUPPA product also listed as extra in UP shows in both.
+const cuppaProductAlsoUp = { categoryId: 1, brandId: 9, extraBranches: ['up'] };
+assert.deepEqual(['cuppa', 'up', 'yarmag'].map(b => productInBranch(cuppaProductAlsoUp, b)), [true, true, false]);
+
+// Redundant extraBranches entry (branch it's already naturally in) must not change the result or error.
+const redundant = { categoryId: 1, brandId: 9, extraBranches: ['cuppa'] };
+assert.deepEqual(['cuppa', 'up', 'yarmag'].map(b => productInBranch(redundant, b)), [true, false, false]);
+
+// extraBranches can add a non-Pomona CUPPA product to Яармаг too.
+const cuppaProductAlsoYarmag = { categoryId: 1, brandId: 9, extraBranches: ['yarmag'] };
+assert.deepEqual(['cuppa', 'up', 'yarmag'].map(b => productInBranch(cuppaProductAlsoYarmag, b)), [true, false, true]);
+
+// extraBranches only ever affects product membership, never category membership: the category list for
+// a branch a product was merely cross-listed into stays unaffected.
+const scopedWithCrossListing = filterForBranch({
+  categories: [{ id: 1, name: 'Кофе' }, { id: 9, name: 'Цай/Цайны хэрэгсэл' }],
+  products: [cuppaProductAlsoUp],
+}, 'up');
+assert.deepEqual(scopedWithCrossListing.categories.map(c => c.id), [9], 'cross-listing a product into UP must not pull its CUPPA category into UP category nav');
+assert.deepEqual(scopedWithCrossListing.products, [cuppaProductAlsoUp]);
+
+console.log('PASS branchCatalog extraBranches cross-listing and shapeProduct mapping');

@@ -11,6 +11,7 @@ export function categoryInBranch(categoryId, branch) {
 }
 
 export function productInBranch(product, branch) {
+  if ((product.extraBranches || []).includes(branch)) return true;
   const isPomona = product.brandId === YARMAG_BRAND_ID;
   if (branch === "yarmag") return isPomona;
   if (branch === "up") return UP_CATEGORY_IDS.includes(product.categoryId) && !isPomona;
