@@ -40,8 +40,8 @@ try {
   await db.exec(migration.slice(startIdx, endIdx + endMarker.length));
 
   await db.exec(`
-    insert into orders(order_number, phone, status, subtotal, delivery_method, delivery_fee, receipt_type, register_number, box_count)
-    values ('ORD-1', '99001122', 'pending', 55000, 'delivery', 15000, 'company', '1234567', 2);
+    insert into orders(order_number, phone, status, payment_status, subtotal, delivery_method, delivery_fee, receipt_type, register_number, box_count)
+    values ('ORD-1', '99001122', 'pending', 'unpaid', 55000, 'delivery', 15000, 'company', '1234567', 2);
     insert into order_items(order_number, product_id, product_name, option_type, option_label, qty, line_total)
     values ('ORD-1', 1, 'Lavazza кофе', 'unit', 'ширхэг', 2, 40000);
   `);
@@ -52,11 +52,12 @@ try {
   const [order] = rows[0].result;
 
   assert.ok(order, 'Expected one order to be returned for the phone number');
-  assert.deepEqual(Object.keys(order).sort(), ['createdAt', 'deliveryMethod', 'orderNumber', 'status'],
-    'lookup_orders_by_phone must return exactly orderNumber, status, deliveryMethod, createdAt');
+  assert.deepEqual(Object.keys(order).sort(), ['createdAt', 'deliveryMethod', 'orderNumber', 'paymentStatus', 'status'],
+    'lookup_orders_by_phone must return exactly orderNumber, status, deliveryMethod, createdAt, paymentStatus');
   assert.equal(order.orderNumber, 'ORD-1');
   assert.equal(order.status, 'pending');
   assert.equal(order.deliveryMethod, 'delivery');
+  assert.equal(order.paymentStatus, 'unpaid');
   assert.ok(order.createdAt);
 
   const leaked = JSON.stringify(order);
@@ -65,7 +66,7 @@ try {
   assert.ok(!leaked.includes('55000'), 'subtotal must not leak');
   assert.ok(!leaked.includes('15000'), 'delivery fee must not leak');
 
-  console.log('PASS lookup_orders_by_phone returns only orderNumber/status/deliveryMethod/createdAt; items, amounts, address and register number stay private');
+  console.log('PASS lookup_orders_by_phone returns only orderNumber/status/deliveryMethod/createdAt/paymentStatus; items, amounts, address and register number stay private');
 } catch (error) {
   console.error(error.message, error.where || '', error.detail || '', error.position || '');
   process.exitCode = 1;

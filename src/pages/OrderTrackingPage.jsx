@@ -28,10 +28,20 @@ function OrderStatusBadge({ status }) {
   );
 }
 
-export default function OrderTrackingPage({ setView }) {
+export default function OrderTrackingPage({ setView, onResumePayment }) {
   const [phone, setPhone] = useState("");
   const [status, setStatus] = useState("idle"); // idle | loading | found | notfound | error
   const [orders, setOrders] = useState([]);
+  const [payingFor, setPayingFor] = useState("");
+
+  const handlePayNow = async (order) => {
+    setPayingFor(order.orderNumber);
+    try {
+      await onResumePayment(order, phone);
+    } finally {
+      setPayingFor("");
+    }
+  };
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -80,6 +90,13 @@ export default function OrderTrackingPage({ setView }) {
                 </div>
                 <OrderStatusBadge status={order.status} />
               </div>
+              {order.paymentStatus === "unpaid" && order.status === "pending" && (
+                <button onClick={() => handlePayNow(order)} disabled={payingFor === order.orderNumber} style={{
+                  background: T.cherry, color: "#fff", border: "none", borderRadius: 999, padding: "10px 16px",
+                  fontFamily: "'Ubuntu', sans-serif", fontWeight: 600, fontSize: 13, width: "100%",
+                  cursor: payingFor === order.orderNumber ? "not-allowed" : "pointer",
+                }}>{payingFor === order.orderNumber ? "Нэхэмжлэл үүсгэж байна..." : "Төлбөрөө төлөх"}</button>
+              )}
             </div>
           ))}
         </div>

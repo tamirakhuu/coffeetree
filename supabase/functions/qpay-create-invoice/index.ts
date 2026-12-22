@@ -131,7 +131,7 @@ serve(async (req) => {
       });
     }
 
-    let result: { invoiceId: string; qrText: string; qrImage: string; urls: unknown[]; demo: boolean };
+    let result: { invoiceId: string; qrText: string; qrImage: string; urls: unknown[]; demo: boolean; amount: number };
 
     if (config.demoMode) {
       result = {
@@ -140,6 +140,7 @@ serve(async (req) => {
         qrImage: DEMO_QR_PNG_BASE64,
         urls: [],
         demo: true,
+        amount,
       };
     } else {
       const token = await getQpayToken(config);
@@ -163,6 +164,7 @@ serve(async (req) => {
         qrImage: inv.qr_image,
         urls: inv.urls || [],
         demo: false,
+        amount,
       };
     }
 

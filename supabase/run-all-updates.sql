@@ -1406,7 +1406,8 @@ begin
   select coalesce(jsonb_agg(order_json order by created_at desc), '[]'::jsonb) into result from (
     select o.created_at, jsonb_build_object(
       'orderNumber', o.order_number, 'status', o.status,
-      'deliveryMethod', o.delivery_method, 'createdAt', o.created_at
+      'deliveryMethod', o.delivery_method, 'createdAt', o.created_at,
+      'paymentStatus', o.payment_status
     ) as order_json
     from orders o
     where o.phone = p_phone

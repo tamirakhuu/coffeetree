@@ -251,6 +251,19 @@ export default function App() {
     
   };
   const handlePaid = () => setView({ name: "confirmation" });
+  const handleResumePayment = async (order, phone) => {
+    try {
+      const invoice = await createQpayInvoice({
+        orderNumber: order.orderNumber, phone, description: `CUPPA захиалга ${order.orderNumber}`,
+      });
+      setOrderNumber(order.orderNumber);
+      setOrderTotal(Number(invoice.amount || 0));
+      setQpayInvoice(invoice);
+      setView({ name: "payment" });
+    } catch (err) {
+      flash("QPay нэхэмжлэл үүсгэхэд алдаа гарлаа: " + err.message);
+    }
+  };
 
   if (dataStatus === "loading") {
     return (
@@ -340,7 +353,7 @@ export default function App() {
   } else if (view.name === "discounts") {
     body = <DiscountsPage onOpen={openProduct} onQuickAdd={quickAdd} wishlist={wishlist} onToggleWish={toggleWish} setView={setView} />;
   } else if (view.name === "order-status") {
-    body = <OrderTrackingPage setView={setView} />;
+    body = <OrderTrackingPage setView={setView} onResumePayment={handleResumePayment} />;
   } else {
     body = (
       <div style={{ textAlign: "center", padding: "80px 20px", color: T.ink }}>
