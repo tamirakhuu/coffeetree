@@ -52,21 +52,20 @@ try {
   const [order] = rows[0].result;
 
   assert.ok(order, 'Expected one order to be returned for the phone number');
-  assert.deepEqual(Object.keys(order).sort(), ['createdAt', 'deliveryMethod', 'orderNumber', 'paymentStatus', 'status'],
-    'lookup_orders_by_phone must return exactly orderNumber, status, deliveryMethod, createdAt, paymentStatus');
+  assert.deepEqual(Object.keys(order).sort(), ['createdAt', 'deliveryMethod', 'orderNumber', 'paymentStatus', 'status', 'total'],
+    'lookup_orders_by_phone must return exactly orderNumber, status, deliveryMethod, createdAt, paymentStatus, total');
   assert.equal(order.orderNumber, 'ORD-1');
   assert.equal(order.status, 'pending');
   assert.equal(order.deliveryMethod, 'delivery');
   assert.equal(order.paymentStatus, 'unpaid');
+  assert.equal(order.total, 70000, 'total must be subtotal + delivery fee');
   assert.ok(order.createdAt);
 
   const leaked = JSON.stringify(order);
   assert.ok(!leaked.includes('1234567'), 'register number must not leak');
   assert.ok(!leaked.includes('Lavazza'), 'product name must not leak');
-  assert.ok(!leaked.includes('55000'), 'subtotal must not leak');
-  assert.ok(!leaked.includes('15000'), 'delivery fee must not leak');
 
-  console.log('PASS lookup_orders_by_phone returns only orderNumber/status/deliveryMethod/createdAt/paymentStatus; items, amounts, address and register number stay private');
+  console.log('PASS lookup_orders_by_phone returns orderNumber/status/deliveryMethod/createdAt/paymentStatus/total; item details, address and register number stay private');
 } catch (error) {
   console.error(error.message, error.where || '', error.detail || '', error.position || '');
   process.exitCode = 1;

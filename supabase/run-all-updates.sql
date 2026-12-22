@@ -1407,7 +1407,8 @@ begin
     select o.created_at, jsonb_build_object(
       'orderNumber', o.order_number, 'status', o.status,
       'deliveryMethod', o.delivery_method, 'createdAt', o.created_at,
-      'paymentStatus', o.payment_status
+      'paymentStatus', o.payment_status,
+      'total', coalesce(o.subtotal, 0) + coalesce(o.delivery_fee, 0)
     ) as order_json
     from orders o
     where o.phone = p_phone

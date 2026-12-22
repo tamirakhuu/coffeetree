@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { lookupOrdersByPhone } from "../api.js";
 import { T, inputStyle } from "../theme.js";
 import { BackButton } from "../components/BackButton.jsx";
+import { money } from "../utils/format.js";
 
 const ORDER_STATUS_LABELS = {
   pending: "Хүлээгдэж байна", prepared: "Бэлдсэн", handed_over: "Хүлээлгэн өгсөн", cancelled: "Цуцлагдсан",
@@ -87,6 +88,7 @@ export default function OrderTrackingPage({ setView, onResumePayment }) {
                     {new Date(order.createdAt).toLocaleDateString("mn-MN")}
                     {" · "}{order.deliveryMethod === "delivery" ? "Хүргүүлэх/Орон нутгийн унаанд" : "Очиж авах(Саруул зах)"}
                   </div>
+                  <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13.5, fontWeight: 600, color: T.ink, marginTop: 4 }}>{money(order.total)}</div>
                 </div>
                 <OrderStatusBadge status={order.status} />
               </div>
