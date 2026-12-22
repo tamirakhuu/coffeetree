@@ -89,6 +89,9 @@ export default function OrderTrackingPage({ setView, onResumePayment }) {
                     {" · "}{order.deliveryMethod === "delivery" ? "Хүргүүлэх/Орон нутгийн унаанд" : "Очиж авах(Саруул зах)"}
                   </div>
                   <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 13.5, fontWeight: 600, color: T.ink, marginTop: 4 }}>{money(order.total)}</div>
+                  {order.boxQty > 0 && (
+                    <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 12, color: T.inkSoft, marginTop: 2 }}>{order.boxQty} хайрцаг</div>
+                  )}
                 </div>
                 <OrderStatusBadge status={order.status} />
               </div>

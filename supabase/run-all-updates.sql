@@ -1408,7 +1408,9 @@ begin
       'orderNumber', o.order_number, 'status', o.status,
       'deliveryMethod', o.delivery_method, 'createdAt', o.created_at,
       'paymentStatus', o.payment_status,
-      'total', coalesce(o.subtotal, 0) + coalesce(o.delivery_fee, 0)
+      'total', coalesce(o.subtotal, 0) + coalesce(o.delivery_fee, 0),
+      'boxQty', coalesce((select sum(oi.qty) from order_items oi
+        where oi.order_number = o.order_number and oi.option_type = 'box'), 0)
     ) as order_json
     from orders o
     where o.phone = p_phone

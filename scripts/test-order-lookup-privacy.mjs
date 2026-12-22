@@ -43,7 +43,8 @@ try {
     insert into orders(order_number, phone, status, payment_status, subtotal, delivery_method, delivery_fee, receipt_type, register_number, box_count)
     values ('ORD-1', '99001122', 'pending', 'unpaid', 55000, 'delivery', 15000, 'company', '1234567', 2);
     insert into order_items(order_number, product_id, product_name, option_type, option_label, qty, line_total)
-    values ('ORD-1', 1, 'Lavazza кофе', 'unit', 'ширхэг', 2, 40000);
+    values ('ORD-1', 1, 'Lavazza кофе', 'unit', 'ширхэг', 2, 40000),
+           ('ORD-1', 2, 'Lavazza кофе', 'box', 'хайрцаг', 3, 15000);
   `);
 
   await db.exec('set role anon');
@@ -52,20 +53,21 @@ try {
   const [order] = rows[0].result;
 
   assert.ok(order, 'Expected one order to be returned for the phone number');
-  assert.deepEqual(Object.keys(order).sort(), ['createdAt', 'deliveryMethod', 'orderNumber', 'paymentStatus', 'status', 'total'],
-    'lookup_orders_by_phone must return exactly orderNumber, status, deliveryMethod, createdAt, paymentStatus, total');
+  assert.deepEqual(Object.keys(order).sort(), ['boxQty', 'createdAt', 'deliveryMethod', 'orderNumber', 'paymentStatus', 'status', 'total'],
+    'lookup_orders_by_phone must return exactly orderNumber, status, deliveryMethod, createdAt, paymentStatus, total, boxQty');
   assert.equal(order.orderNumber, 'ORD-1');
   assert.equal(order.status, 'pending');
   assert.equal(order.deliveryMethod, 'delivery');
   assert.equal(order.paymentStatus, 'unpaid');
   assert.equal(order.total, 70000, 'total must be subtotal + delivery fee');
+  assert.equal(order.boxQty, 3, 'boxQty must sum only box-option items, not unit items');
   assert.ok(order.createdAt);
 
   const leaked = JSON.stringify(order);
   assert.ok(!leaked.includes('1234567'), 'register number must not leak');
   assert.ok(!leaked.includes('Lavazza'), 'product name must not leak');
 
-  console.log('PASS lookup_orders_by_phone returns orderNumber/status/deliveryMethod/createdAt/paymentStatus/total; item details, address and register number stay private');
+  console.log('PASS lookup_orders_by_phone returns orderNumber/status/deliveryMethod/createdAt/paymentStatus/total/boxQty; item details, address and register number stay private');
 } catch (error) {
   console.error(error.message, error.where || '', error.detail || '', error.position || '');
   process.exitCode = 1;
