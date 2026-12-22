@@ -236,20 +236,16 @@ html.kb-open .bar{bottom:var(--kb-offset,0px)}
     </section>
 
     <section class="screen" id="s-add" hidden>
-      <div class="head"><h2 id="add-title">Агуулахын бараа нэмэх</h2><p>Хүсэлт админ руу явж, баталгаажуулсны дараа үлдэгдэлд тусна.</p></div>
-      <div class="chips">
-        <button class="chip" data-add-mode="add" aria-pressed="true">Нэмэх</button>
-        <button class="chip" data-add-mode="remove" aria-pressed="false">Хасах</button>
-      </div>
+      <div class="head"><h2>Агуулахын бараа нэмэх/хасах</h2><p>Хүсэлт админ руу явж, баталгаажуулсны дараа үлдэгдэлд тусна. + дарж нэмнэ, − дарж хасна (0-ээс цааш хасаж болно).</p></div>
       <div class="row">
         <input class="input" id="add-q" placeholder="Барааны нэр / брэндээр хайх" />
       </div>
       <div class="card" id="add-results" hidden style="padding:6px"></div>
-      <div class="row" style="justify-content:space-between"><h3 style="font-size:18px" id="add-list-title">Нэмэх жагсаалт</h3><span class="muted" id="add-count" style="font-size:12px"></span></div>
+      <div class="row" style="justify-content:space-between"><h3 style="font-size:18px">Жагсаалт</h3><span class="muted" id="add-count" style="font-size:12px"></span></div>
       <div id="add-list" style="display:flex;flex-direction:column;gap:10px"></div>
       <div class="bar"><div class="in">
-        <div><small id="add-sum-label">Агуулахад нэмэгдэх хүсэлт</small><strong id="add-sum">0 ширхэг</strong></div>
-        <button class="btn btn-2" id="add-commit">Нэмэх хүсэлт илгээх</button>
+        <div><small>Нэмэгдэх / хасагдах</small><strong id="add-sum">+0 / −0</strong></div>
+        <button class="btn btn-2" id="add-commit">Хүсэлт илгээх</button>
       </div></div>
     </section>
 
@@ -314,7 +310,6 @@ let stockTransfers = [];
 let storeRequests = [];
 const excludedRequestItems = new Set();
 let screen = 'home', sendAddOpen = false;
-let addMode = 'add';
 let addDraft = [], sendDraft = [], nextK = 1;
 let stockBrandFilter = 'all', stockLowOnly = false, stockOutOnly = false;
 let seen = new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'));
@@ -561,17 +556,19 @@ function bindDraft(container, listOf){
       const idx = list.indexOf(r); list.splice(idx, 1);
     }
     if (f === 'inc-case')  r.cases = (Number(r.cases)||0) + 1;
-    if (f === 'dec-case')  r.cases = Math.max(0, (Number(r.cases)||0) - 1);
+    if (f === 'dec-case')  r.cases = (Number(r.cases)||0) - 1;
     if (f === 'inc-extra') r.extra = (Number(r.extra)||0) + 1;
-    if (f === 'dec-extra') r.extra = Math.max(0, (Number(r.extra)||0) - 1);
+    if (f === 'dec-extra') r.extra = (Number(r.extra)||0) - 1;
     render();
   });
   container.addEventListener('input', e => {
     const f = e.target.dataset.f; if (!f) return;
     const k = +e.target.closest('.item').dataset.k, r = listOf().find(x => x.k === k); if (!r) return;
     if (f === 'cases' || f === 'extra') {
-      const v = e.target.value.replace(/\D/g,''); e.target.value = v;
-      r[f] = v === '' ? 0 : +v; renderSums();
+      const neg = e.target.value.trim().startsWith('-');
+      const v = (neg ? '-' : '') + e.target.value.replace(/\D/g,'');
+      e.target.value = v;
+      r[f] = (v === '' || v === '-') ? 0 : +v; renderSums();
     }
   });
 }
@@ -627,24 +624,20 @@ function syncRequestRows(){
   note.textContent = `Дэлгүүрт бэлдэх жагсаалтанд ${lockedRows.length} бараа байна.${skipped.length ? ' Эдгээрийг энд нэмэх боломжгүй тул гараар зохицуулна уу: ' + skipped.join(', ') : ''}`;
 }
 
-document.addEventListener('click', e => {
-  const m = e.target.closest('[data-add-mode]'); if (!m) return;
-  addMode = m.dataset.addMode; addDraft = []; render();
-});
 $('#send-add-toggle').addEventListener('click', () => { sendAddOpen = !sendAddOpen; render(); });
 
 $('#add-commit').addEventListener('click', async () => {
-  const rows = addDraft.filter(r => (Number(r.cases)||0) > 0 || (Number(r.extra)||0) > 0);
+  const rows = addDraft.filter(r => (Number(r.cases)||0) !== 0 || (Number(r.extra)||0) !== 0);
   if (!rows.length) return toast('Бараа болон тоог оруулна уу');
-  const direction = addMode === 'add' ? 'restock' : 'writeoff';
   const btn = $('#add-commit'); btn.disabled = true; btn.textContent = 'Илгээж байна…';
   const calls = [];
   rows.forEach(r => {
-    if (r.cases > 0) calls.push(sb.rpc('warehouse_create_transfer', { p_product_id: r.productId, p_option_type: 'box', p_qty: r.cases, p_direction: direction }));
-    if (r.extra > 0) calls.push(sb.rpc('warehouse_create_transfer', { p_product_id: r.productId, p_option_type: 'unit', p_qty: r.extra, p_direction: direction }));
+    const cases = Number(r.cases)||0, extra = Number(r.extra)||0;
+    if (cases !== 0) calls.push(sb.rpc('warehouse_create_transfer', { p_product_id: r.productId, p_option_type: 'box', p_qty: Math.abs(cases), p_direction: cases > 0 ? 'restock' : 'writeoff' }));
+    if (extra !== 0) calls.push(sb.rpc('warehouse_create_transfer', { p_product_id: r.productId, p_option_type: 'unit', p_qty: Math.abs(extra), p_direction: extra > 0 ? 'restock' : 'writeoff' }));
   });
   const results = await Promise.all(calls);
-  btn.disabled = false; btn.textContent = addMode === 'add' ? 'Нэмэх хүсэлт илгээх' : 'Хасах хүсэлт илгээх';
+  btn.disabled = false; btn.textContent = 'Хүсэлт илгээх';
   const failed = results.find(r => r.error);
   if (failed) { toast('Алдаа: ' + failed.error.message); return; }
   addDraft = []; screen = 'history'; await loadAll();
@@ -678,12 +671,18 @@ $('#send-commit').addEventListener('click', async () => {
 
 function renderSums(){
   const sum = (list) => list.reduce((s,r) => s + (Number(r.cases)||0) + (Number(r.extra)||0), 0);
-  const a = sum(addDraft), b = sum(sendDraft);
-  $('#add-sum').textContent  = a + ' бараа';
+  const addSplit = addDraft.reduce((s,r) => {
+    const c = Number(r.cases)||0, e = Number(r.extra)||0;
+    if (c > 0) s.add += c; else s.remove -= c;
+    if (e > 0) s.add += e; else s.remove -= e;
+    return s;
+  }, { add: 0, remove: 0 });
+  const b = sum(sendDraft);
+  $('#add-sum').textContent  = `+${addSplit.add} / −${addSplit.remove}`;
   $('#send-sum').textContent = b + ' бараа';
   $('#add-count').textContent  = addDraft.length + ' нэр төрөл';
   $('#send-count').textContent = sendDraft.length + ' нэр төрөл';
-  $('#add-commit').disabled  = a === 0;
+  $('#add-commit').disabled  = (addSplit.add + addSplit.remove) === 0;
   $('#send-commit').disabled = b === 0;
 }
 
@@ -731,11 +730,6 @@ function render(){
     </button>`;
   }).join('') || `<div class="empty">Мэдэгдэл байхгүй</div>`;
 
-  $$('[data-add-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.addMode === addMode));
-  $('#add-title').textContent = addMode === 'add' ? 'Агуулахын бараа нэмэх' : 'Агуулахын бараа хасах';
-  $('#add-list-title').textContent = addMode === 'add' ? 'Нэмэх жагсаалт' : 'Хасах жагсаалт';
-  $('#add-sum-label').textContent = addMode === 'add' ? 'Агуулахад нэмэгдэх хүсэлт' : 'Агуулахаас хасагдах хүсэлт';
-  $('#add-commit').textContent = addMode === 'add' ? 'Нэмэх хүсэлт илгээх' : 'Хасах хүсэлт илгээх';
   const aq = $('#add-q').value, ar = results(aq, 'add');
   $('#add-results').hidden = !aq; $('#add-results').innerHTML = ar;
   $('#add-list').innerHTML = [...addDraft].reverse().map(r => draftRow(r)).join('')

@@ -760,6 +760,34 @@ async function playNotifySound() {
   } catch(e) {}
 }
 
+let transferBurst = [];
+let transferBurstTimer = null;
+function transferDirLabel(direction) {
+  return direction === 'to_store' ? 'Дэлгүүрт илгээлээ'
+    : direction === 'to_warehouse' ? 'Агуулах руу буцаалаа'
+    : direction === 'writeoff' ? 'Агуулахаас хасах хүсэлт'
+    : 'Агуулахад нэмэх хүсэлт';
+}
+function flushTransferBurst() {
+  const items = transferBurst; transferBurst = [];
+  if (!items.length) return;
+  const counts = {};
+  items.forEach(t => { counts[t.direction] = (counts[t.direction]||0) + 1; });
+  const dirs = Object.keys(counts);
+  const dirSummary = dirs.length === 1 ? transferDirLabel(dirs[0]) : dirs.map(d => `${counts[d]} ${transferDirLabel(d)}`).join(' · ');
+  if (items.length === 1) {
+    toast(`Агуулахын шилжилтийн хүсэлт: ${items[0].product_name}`, 'success', 8000);
+    pushNotification({ type: 'transfer', title: 'Агуулахын шилжилтийн хүсэлт', sub: `${items[0].product_name} ×${items[0].qty} · ${dirSummary}` });
+  } else {
+    toast(`Агуулахын шилжилтийн хүсэлт: ${items.length} бараа`, 'success', 8000);
+    pushNotification({ type: 'transfer', title: 'Агуулахын шилжилтийн хүсэлт', sub: `${items.length} бараа · ${dirSummary}` });
+  }
+  if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+    new Notification('CUPPA — Агуулахаас илгээлээ', { body: items.length === 1 ? `${items[0].product_name} ×${items[0].qty}` : `${items.length} бараа` });
+  }
+  loadAll();
+}
+
 let realtimeNotifySubscribed = false;
 function subscribeRealtimeNotifications() {
   if (realtimeNotifySubscribed) return;
@@ -799,16 +827,9 @@ function subscribeRealtimeNotifications() {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'stock_transfers' }, (payload) => {
       const t = payload.new;
       if (t.status !== 'pending') return;
-      const dirText = t.direction === 'to_store' ? 'Дэлгүүрт илгээлээ'
-        : t.direction === 'to_warehouse' ? 'Агуулах руу буцаалаа'
-        : t.direction === 'writeoff' ? 'Агуулахаас хасах хүсэлт'
-        : 'Агуулахад нэмэх хүсэлт';
-      toast(`Агуулахын шилжилтийн хүсэлт: ${t.product_name}`, 'success', 8000);
-      pushNotification({ type: 'transfer', title: 'Агуулахын шилжилтийн хүсэлт', sub: `${t.product_name} ×${t.qty} · ${dirText}` });
-      if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-        new Notification('CUPPA — Агуулахаас илгээлээ', { body: `${t.product_name} ×${t.qty}` });
-      }
-      loadAll();
+      transferBurst.push(t);
+      clearTimeout(transferBurstTimer);
+      transferBurstTimer = setTimeout(flushTransferBurst, 1000);
     })
     .subscribe();
 
