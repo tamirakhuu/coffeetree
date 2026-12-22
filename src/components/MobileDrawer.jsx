@@ -42,7 +42,7 @@ export function MobileDrawer({ open, onClose, categories, brands, onGoCategory, 
     <div className="mobile-menu-backdrop" onClick={onClose} />
     <div className="mobile-menu-panel" ref={panel} role="dialog" aria-modal="true" aria-label="Үндсэн цэс">
       <div className="mobile-menu-head">
-        <img src="/cuppa-logo.png" alt="CUPPA" />
+        <img src={branch === "up" ? "/up-logo.png" : "/cuppa-logo.png"} alt={branch === "up" ? "UP" : "CUPPA"} />
         <button className="mobile-menu-close" onClick={onClose} aria-label="Цэс хаах"><X size={21} /></button>
       </div>
       <nav className="mobile-menu-content" aria-label="Гар утасны цэс">
