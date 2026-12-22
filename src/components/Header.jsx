@@ -101,7 +101,7 @@ export function Header({ setView, cartCount, wishCount, onOpenCart, onSearch, br
     }}>
       <div className="cuppa-header-row" style={{ maxWidth: 1180, margin: "0 auto", padding: "14px 20px", display: "flex", alignItems: "center", gap: 24, flexWrap: "wrap" }}>
         <div className="cuppa-logo" onClick={() => setView({ name: "home" })} style={{ cursor: "pointer", display: "flex", alignItems: "center" }}>
-          <img src={branch === "up" ? "/up-logo.png" : "/cuppa-logo.png"} alt={branch === "up" ? "UP" : "CUPPA"} style={{ height: branch === "up" ? 38 : 26, display: "block" }} />
+          <img src={branch === "up" ? "/up-logo.png" : "/cuppa-logo.png"} alt={branch === "up" ? "UP" : "CUPPA"} style={{ height: branch === "up" ? 32 : 26, display: "block" }} />
         </div>
 
         {branch && onSwitchBranch && (
