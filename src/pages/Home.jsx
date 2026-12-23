@@ -45,8 +45,8 @@ export default function Home({ setView, onOpen, onQuickAdd, wishlist, onToggleWi
     return () => clearInterval(timer);
   }, [current?.discountEndsAt]);
   const collections = [
-    { title: "Хямдралтай бараанууд", tag: "хямдралтай", view: "discounts" },
     { title: "Шинэ бүтээгдэхүүн", tag: "шинэ", view: "new" },
+    { title: "Хямдралтай бараанууд", tag: "хямдралтай", view: "discounts" },
   ];
   return (
     <div className="home-page"><div className="home-container">
