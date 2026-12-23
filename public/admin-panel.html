@@ -1297,7 +1297,9 @@ function productFormHtml(p) {
       <label id="pf-powder-label"><input type="checkbox" id="pf-powder-enable" ${p.powder_sizes ? 'checked disabled' : ''} onchange="toggleCoffeeSizes()"> Хэмжээ / өнгө нэмэх</label>
       <div id="pf-powder-fields" style="display:${p.powder_sizes ? '' : 'none'}">
         <p class="form-hint">Хэмжээний нэр, үнэ, нөөцийг оруулна уу. Бөөний тоо болон үнийг шаардлагатай бол бөглөнө. Өнгөөр зарах бол нэрэнд Ногоон, Бор, Цагаан, Хар гэж эхлүүлэн бичээд зургуудаа энэ дарааллаар оруулна.</p>
-        <div id="pf-size-rows">${Object.entries(p.powder_sizes || { ['variant_' + crypto.randomUUID().replaceAll('-','')]: {} }).map(([key,value]) => sizeRowHtml(key,value,!!p.powder_sizes)).join('')}</div>
+        <div id="pf-size-rows">${Object.entries(p.powder_sizes || { ['variant_' + crypto.randomUUID().replaceAll('-','')]: {} })
+          .sort((a, b) => (a[1].order ?? 0) - (b[1].order ?? 0))
+          .map(([key,value]) => sizeRowHtml(key,value,!!p.powder_sizes)).join('')}</div>
         <button type="button" class="btn btn-outline" onclick="addSizeRow()">+ Мөр нэмэх</button>
       </div>
     </div>
@@ -1523,12 +1525,12 @@ async function saveProduct(id) {
     const rows = [...document.querySelectorAll('#pf-size-rows .size-row')];
     if (!rows.length) { toast('Дор хаяж нэг хэмжээ нэмнэ үү.', 'err'); return; }
     const labels = new Set();
-    for (const row of rows) {
+    for (const [rowIndex, row] of rows.entries()) {
       const key = row.dataset.sizeKey;
       const label = document.getElementById(`pf-${key}-label`).value.trim();
       if (!label || labels.has(label.toLowerCase())) { toast('Давхцахгүй хэмжээний нэр оруулна уу.', 'err'); return; }
       labels.add(label.toLowerCase());
-      const values = {label};
+      const values = {label, order: rowIndex};
       for (const field of ['price','bulk_qty','bulk_price','stock']) {
         const input = document.getElementById(`pf-${key}-${field}`);
         if (field.startsWith('bulk_') && !input.value.trim()) { values[field] = null; continue; }

@@ -22,7 +22,12 @@ export function revertExpiredDiscount(p) {
 export function shapeProduct(r) {
   return revertExpiredDiscount({
     hasPowderSizes: !!r.powder_sizes,
-    sizeKeys: Object.keys(r.powder_sizes || {}).sort((a, b) => colorRank(r.powder_sizes[a].label) - colorRank(r.powder_sizes[b].label)),
+    sizeKeys: Object.keys(r.powder_sizes || {}).sort((a, b) => {
+      const ra = colorRank(r.powder_sizes[a].label), rb = colorRank(r.powder_sizes[b].label);
+      // jsonb does not preserve object key insertion order, so non-colour variants need their own
+      // explicit admin-assigned `order` field; colour variants keep the existing name-based order.
+      return ra >= 0 && rb >= 0 ? ra - rb : (r.powder_sizes[a].order ?? 0) - (r.powder_sizes[b].order ?? 0);
+    }),
     ...Object.fromEntries(Object.entries(r.powder_sizes || {}).map(([key, value]) => [key, {
       label: value.label || POWDER_SIZES[key], price: Number(r.powder_sizes[key].price), stock: Number(r.powder_sizes[key].stock),
       bulkQty: Number(r.powder_sizes[key].bulk_qty), bulkUnitPrice: Number(r.powder_sizes[key].bulk_price),
