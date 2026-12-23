@@ -1,6 +1,6 @@
 import { prioritizeTaggedProducts } from "../utils/products.js";
 import "./ProductDetail.css";
-import React, { useState, useEffect, useMemo, useRef, useContext } from "react";
+import React, { useState, useEffect, useRef, useContext } from "react";
 import { ShoppingBag, Heart, Plus, Minus, ChevronLeft, ChevronRight, Check, Coffee } from "lucide-react";
 import { computeLineTotal, getBulkUnitPrice } from "../api.js";
 import { T, sideLabel, stepBtn } from "../theme.js";
@@ -112,19 +112,15 @@ export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd
       el.removeEventListener("touchcancel", onTouchEnd);
     };
   }, [product?.id]);
-  // Prefer each size/color variant's own uploaded photo; variants without one fall back to the
-  // position-matched general photo (legacy colour convention) or the first general photo.
-  const images = useMemo(() => {
-    const base = product?.images && product.images.length ? product.images : null;
-    if (!base || !product?.hasPowderSizes) return base;
-    const positional = hasColorOptions(product);
-    return product.sizeKeys.map((key, i) => product[key]?.image || (positional ? base[i] : null) || base[0]);
-  }, [product]);
 
   if (!product) return <div style={{ padding: 60, textAlign: "center", color: T.inkSoft }}>Бараа олдсонгүй.</div>;
   const option = product[optionType] || { price: 0, stock: 0 };
   const outOfStock = (option.stock || 0) <= 0;
   const brand = brands.find((b) => b.id === product.brandId);
+  const images = product.images && product.images.length ? product.images : null;
+  // The selected variant's own photo overrides the main image only; the general gallery
+  // (thumbnails/arrows) always stays fully browsable, independent of variant selection.
+  const variantImage = product.hasPowderSizes ? option.image : null;
   const productCategory = categories.find((c) => c.id === product.categoryId);
   const freeSyrupPump = hasFreeSyrupPump(product, brands, categories);
   const isOtherCategory = [productCategory?.name, product.sub]
@@ -181,7 +177,7 @@ export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd
               onMouseLeave={() => setZoomed(false)}
               ref={zoomWrapRef}
               style={{ position: "relative", height: 420, borderRadius: "14px 14px 4px 4px", overflow: "hidden", background: T.card, cursor: "zoom-in", touchAction: "none" }}>
-              <img src={images[activeImg]} alt={product.name} style={{
+              <img src={variantImage || images[activeImg]} alt={product.name} style={{
                 width: "100%", height: "100%", objectFit: "contain", display: "block",
                 transform: zoomed ? "scale(2.2)" : "scale(1)", transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`,
                 transition: zoomed ? "none" : "transform .25s ease",
@@ -237,7 +233,7 @@ export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd
             <div style={sideLabel}>{hasColorOptions(product) ? 'Өнгө сонгох' : (product.hasCoffeeSizes || product.hasPowderSizes) ? 'Хэмжээ сонгох' : 'Савлагаа сонгох'}</div>
             <div style={availableTypes.length > 3 ? { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 } : { display: "flex", gap: 10 }}>
               {availableTypes.map((t, i) => (
-                <button key={t} onClick={() => { setOptionType(t); setQty(1); if (product.hasPowderSizes && images?.[i]) setActiveImg(i); }} style={{
+                <button key={t} onClick={() => { setOptionType(t); setQty(1); if (hasColorOptions(product) && images?.[i]) setActiveImg(i); }} style={{
                   flex: 1, textAlign: "center", padding: "14px 16px", borderRadius: 10, cursor: "pointer",
                   border: `1.5px solid ${optionType === t ? T.ink : T.line}`,
                   background: optionType === t ? T.paper : "transparent",
