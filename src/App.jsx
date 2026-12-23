@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
 import { fetchBootstrap, submitOrder, computeLineTotal, revertExpiredDiscount, createQpayInvoice } from "./api.js";
 import { supabase } from "./supabaseClient.js";
-import { T, primaryBtn } from "./theme.js";
+import { T, primaryBtn, applyBranchPalette } from "./theme.js";
 import { slugify, viewFromLocation, pathForView, branchFromPath, BRANCH_ROOTS, BRANCH_OPTIONS } from "./routing.js";
 import { filterForBranch, categoryVisibleInBranch } from "./data/branchCatalog.js";
 import { DataContext } from "./context/DataContext.jsx";
@@ -44,6 +44,7 @@ export default function App() {
   const navigate = useNavigate();
   const view = viewFromLocation(location.pathname, location.search);
   const branch = branchFromPath(location.pathname);
+  applyBranchPalette(branch);
   const setView = (v) => navigate(pathForView(v, data.brands, branch));
   const scopedData = useMemo(() => ({
     ...data,
