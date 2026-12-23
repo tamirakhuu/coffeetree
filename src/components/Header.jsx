@@ -57,6 +57,7 @@ export function Header({ setView, cartCount, wishCount, onOpenCart, onSearch, br
   const [activeCat, setActiveCat] = useState(null);
   const [branchMenuOpen, setBranchMenuOpen] = useState(false);
   const navRef = useRef(null);
+  const branchRef = useRef(null);
   const menuTriggerRef = useRef(null);
   const brandTriggerRef = useRef(null);
   const [menuLeft, setMenuLeft] = useState(0);
@@ -66,7 +67,10 @@ export function Header({ setView, cartCount, wishCount, onOpenCart, onSearch, br
   }, [categories, activeCat]);
 
   useEffect(() => {
-    const onDocClick = (e) => { if (navRef.current && !navRef.current.contains(e.target)) setMenuOpen(false); };
+    const onDocClick = (e) => {
+      if (navRef.current && !navRef.current.contains(e.target)) setMenuOpen(false);
+      if (branchRef.current && !branchRef.current.contains(e.target)) setBranchMenuOpen(false);
+    };
     document.addEventListener("mousedown", onDocClick);
     const onKeyDown = (e) => {
       if (e.key === "Escape") {
@@ -105,7 +109,7 @@ export function Header({ setView, cartCount, wishCount, onOpenCart, onSearch, br
         </div>
 
         {branch && onSwitchBranch && (
-          <div className="cuppa-branch-switcher" style={{ position: "relative" }}>
+          <div ref={branchRef} className="cuppa-branch-switcher" style={{ position: "relative" }}>
             <button onClick={() => setBranchMenuOpen((v) => !v)} aria-label="Салбар сэлгэх" aria-expanded={branchMenuOpen} style={{
               display: "flex", alignItems: "center", gap: 4, background: "rgba(255,255,255,0.08)", border: "none",
               color: T.cream, fontFamily: "'Ubuntu', sans-serif", fontSize: 13, fontWeight: 600, padding: "7px 10px",
