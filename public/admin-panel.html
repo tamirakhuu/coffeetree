@@ -112,6 +112,7 @@ tr:hover td{background:rgba(255,255,255,.4)}
 .img-add-tile:hover{border-color:var(--cherry);color:var(--cherry)}
 .img-add-tile span{font-size:20px}
 .img-hint{font-size:11px;color:var(--ink-soft)}
+.img-thumbs.dragover{outline:2px dashed var(--cherry);outline-offset:4px;border-radius:10px}
 
 .form-section{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:16px;background:rgba(255,255,255,.4)}
 .form-section-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
@@ -621,6 +622,41 @@ async function compressForUpload(file, maxDim) {
 }
 const MAX_PRODUCT_IMAGES = 4;
 let productImages = [];
+let sizeImages = {};
+function sizeImageTileHtml(key) {
+  const img = sizeImages[key];
+  const inner = img
+    ? `<div class="img-thumb" style="width:72px;height:72px"><img src="${img.url}"><button type="button" class="rm-btn" onclick="removeSizeImage('${key}')">✕</button></div>`
+    : `<div class="img-add-tile" style="width:72px;height:72px" onclick="document.getElementById('size-img-file-${key}').click()"><span>+</span>Зураг</div>
+       <input type="file" id="size-img-file-${key}" accept="image/*" style="display:none" onchange="onSizeImageFileSelected('${key}', this.files)">`;
+  return `<div class="img-thumbs" id="size-img-wrap-${key}"
+    ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')"
+    ondrop="event.preventDefault();this.classList.remove('dragover');onSizeImageFileSelected('${key}', event.dataTransfer.files)">${inner}</div>`;
+}
+function renderSizeImageTile(key) {
+  const wrap = document.getElementById('size-img-wrap-' + key);
+  if (wrap) wrap.outerHTML = sizeImageTileHtml(key);
+}
+function onSizeImageFileSelected(key, fileList) {
+  const file = fileList && fileList[0];
+  if (!file) return;
+  const prev = sizeImages[key];
+  if (prev && prev.file) URL.revokeObjectURL(prev.url);
+  sizeImages[key] = { url: URL.createObjectURL(file), file };
+  renderSizeImageTile(key);
+}
+function removeSizeImage(key) {
+  const prev = sizeImages[key];
+  if (prev && prev.file) URL.revokeObjectURL(prev.url);
+  sizeImages[key] = null;
+  renderSizeImageTile(key);
+}
+function removeSizeRow(btn, key) {
+  const prev = sizeImages[key];
+  if (prev && prev.file) URL.revokeObjectURL(prev.url);
+  delete sizeImages[key];
+  btn.closest('.size-row').remove();
+}
 
 function fmt(n){ return '₮' + Math.round(n||0).toLocaleString(); }
 function unitWord(label, fallback){ return String(label || '').replace(/^1\s+/, '').trim() || fallback || ''; }
@@ -1181,9 +1217,10 @@ function imagesSectionHtml() {
     ? `<div class="img-add-tile" onclick="document.getElementById('pf-image-file').click()"><span>+</span>Зураг нэмэх</div>`
     : '';
   return `
-    <div class="img-thumbs">${thumbs}${addTile}</div>
+    <div class="img-thumbs" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')"
+      ondrop="event.preventDefault();this.classList.remove('dragover');onImageFilesSelected(event.dataTransfer.files)">${thumbs}${addTile}</div>
     <input type="file" id="pf-image-file" accept="image/*" multiple style="display:none" onchange="onImageFilesSelected(this.files)">
-    <div class="img-hint" style="margin-top:6px">Дор хаяж 1, дээд тал нь ${MAX_PRODUCT_IMAGES} зураг оруулж болно.</div>`;
+    <div class="img-hint" style="margin-top:6px">Дор хаяж 1, дээд тал нь ${MAX_PRODUCT_IMAGES} зураг оруулж болно. Чирж оруулж болно.</div>`;
 }
 function renderImagesSection() {
   const wrap = document.getElementById('pf-images-wrap');
@@ -1211,6 +1248,7 @@ function productFormHtml(p) {
   productFormHtml.powderSnapshot = p.powder_sizes ? JSON.stringify(p.powder_sizes) : null;
   productFormHtml.lidOptions = p.lid_options || {};
   productImages = (p.images || []).map(url => ({ url }));
+  sizeImages = {};
   let boxDiscount = '';
   if (p.unit_price && p.box_per_box && p.box_price) {
     const impliedUnit = p.box_price / p.box_per_box;
@@ -1326,11 +1364,13 @@ function coffeeSizesEligible() {
 }
 function sizeRowHtml(key, value = {}, saved = false) {
   const label = value.label || ({powder_l:'L',powder_m:'M',powder_s:'S'})[key] || '';
+  if (!(key in sizeImages)) sizeImages[key] = value.image ? { url: value.image } : null;
   return `<div class="form-section size-row" data-size-key="${key}">
     <div class="form-grid form-grid-2">
       <div class="fg"><label>Хэмжээ / өнгөний нэр</label><input id="pf-${key}-label" maxlength="80" placeholder="Жишээ: L, 500мл, 1кг" value="${escapeHtml(label)}"></div>
       ${[['price','Үнэ (₮)'],['stock','Нөөц (ш)'],['bulk_qty','Бөөний тоо (заавал биш)'],['bulk_price','Бөөний нэгж үнэ (заавал биш)']].map(([field,title]) => `<div class="fg"><label>${title}</label><input type="number" min="${field==='stock'?0:1}" step="1" id="pf-${key}-${field}" value="${value[field] ?? (field==='stock'?0:'')}"></div>`).join('')}
-    </div>${saved ? '' : '<button type="button" class="btn btn-danger btn-sm" onclick="this.closest(\'.size-row\').remove()">Хасах</button>'}
+      <div class="fg"><label>Зураг (заавал биш)</label>${sizeImageTileHtml(key)}</div>
+    </div>${saved ? '' : `<button type="button" class="btn btn-danger btn-sm" onclick="removeSizeRow(this, '${key}')">Хасах</button>`}
   </div>`;
 }
 function addSizeRow() {
@@ -1574,6 +1614,19 @@ async function saveProduct(id) {
         images.push(url);
       } else {
         images.push(img.url);
+      }
+    }
+    for (const key of Object.keys(powderSizes)) {
+      const imgState = sizeImages[key];
+      if (!imgState) { powderSizes[key].image = null; continue; }
+      if (imgState.file) {
+        const { file: outFile, ext } = await compressForUpload(imgState.file, 1000);
+        const path = `products/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+        const { error: upErr, url } = await uploadAdminImage(path, outFile);
+        if (upErr) { toast('Variant зураг upload хийхэд алдаа гарлаа: ' + upErr.message, 'err'); return; }
+        powderSizes[key].image = url;
+      } else {
+        powderSizes[key].image = imgState.url;
       }
     }
     const lidLabels = LID_OPTIONS_BY_SUB[document.getElementById('pf-subcategory').value.trim()];

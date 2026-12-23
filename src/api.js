@@ -26,6 +26,7 @@ export function shapeProduct(r) {
     ...Object.fromEntries(Object.entries(r.powder_sizes || {}).map(([key, value]) => [key, {
       label: value.label || POWDER_SIZES[key], price: Number(r.powder_sizes[key].price), stock: Number(r.powder_sizes[key].stock),
       bulkQty: Number(r.powder_sizes[key].bulk_qty), bulkUnitPrice: Number(r.powder_sizes[key].bulk_price),
+      image: value.image || null,
     }])),
     hasCoffeeSizes: !!r.coffee_sizes,
     ...Object.fromEntries(Object.entries(COFFEE_SIZES).filter(([key]) => r.coffee_sizes?.[key]).map(([key, label]) => [key, {
