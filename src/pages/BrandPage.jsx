@@ -10,7 +10,7 @@ import { CollapsibleSection } from "../components/CollapsibleSection.jsx";
 import { displayPrice } from "../utils/products.js";
 
 export default function BrandPage({ brandId, onOpen, onQuickAdd, wishlist, onToggleWish, setView }) {
-  const { allCategories: categories, brands, allProducts: products } = useContext(DataContext);
+  const { categories, brands, products } = useContext(DataContext);
   const brand = brands.find((b) => b.id === brandId);
   const [params, setParams] = useSearchParams();
   const categoryFilter = Number(params.get('category')) || null;
