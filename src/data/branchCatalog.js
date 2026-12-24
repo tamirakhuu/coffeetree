@@ -22,6 +22,8 @@ export function productInBranch(product, branch) {
   return naturallyInBranch(product, branch);
 }
 
+export const homeBranchOf = (product) => ["cuppa", "up", "yarmag"].find((b) => productInBranch(product, b));
+
 // Unlike productInBranch, this ignores extraBranches: a cross-listed product must not pull its origin
 // category into the target branch's navigation, only a naturally-derived (category/brand overflow) one does.
 export function categoryVisibleInBranch(categoryId, branch, products) {

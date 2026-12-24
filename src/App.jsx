@@ -332,7 +332,7 @@ export default function App() {
     const brand = data.brands.find((b) => slugify(b.name) === view.brandSlug);
     body = <BrandPage brandId={brand?.id} onOpen={openProduct} onQuickAdd={quickAdd} wishlist={wishlist} onToggleWish={toggleWish} setView={setView} />;
   } else if (view.name === "search") {
-    body = <SearchPage query={view.query} products={scopedData.products} openProduct={openProduct} quickAdd={quickAdd} wishlist={wishlist} toggleWish={toggleWish} />;
+    body = <SearchPage query={view.query} products={data.products} branch={branch} openProduct={openProduct} onOpenInBranch={openProductInBranch} quickAdd={quickAdd} wishlist={wishlist} toggleWish={toggleWish} />;
   } else if (view.name === "wishlist") {
     body = <WishlistPage wishlist={wishlist} onOpen={openProduct} onQuickAdd={quickAdd} onToggleWish={toggleWish} setView={setView} />;
   } else if (view.name === "checkout") {

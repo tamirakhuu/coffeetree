@@ -9,7 +9,8 @@ import { DataContext } from "../context/DataContext.jsx";
 import { ProductArt } from "../components/ProductArt.jsx";
 import { ProductCard } from "../components/ProductCard.jsx";
 import { BackButton } from "../components/BackButton.jsx";
-import { productInBranch } from "../data/branchCatalog.js";
+import { productInBranch, homeBranchOf } from "../data/branchCatalog.js";
+import { CrossBranchPrompt } from "../components/CrossBranchPrompt.jsx";
 import { BRANCH_LABELS } from "../routing.js";
 import { availableOptionTypes, displayPrice, hasColorOptions, hasFreeSyrupPump, lidChoicesFor } from "../utils/products.js";
 
@@ -150,7 +151,6 @@ export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd
   const similarProducts = prioritizeTaggedProducts([...new Map(
     [...sameNameOtherBrands, ...sameCategorySimilar].map((p) => [p.id, p])
   ).values()]).slice(0, 8);
-  const homeBranchOf = (p) => ["cuppa", "up", "yarmag"].find((b) => productInBranch(p, b));
   const openSimilar = (p) => {
     if (!branch || productInBranch(p, branch)) { onOpen(p); return; }
     const targetBranch = homeBranchOf(p);
@@ -382,36 +382,8 @@ export default function ProductDetail({ product, onBack, onAddToCart, onQuickAdd
         </div>
       )}
 
-      {crossBranchPrompt && (
-        <div onClick={() => setCrossBranchPrompt(null)} style={{
-          position: "fixed", inset: 0, background: "rgba(36,28,20,.45)", zIndex: 200,
-          display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
-        }}>
-          <div onClick={(e) => e.stopPropagation()} style={{
-            background: T.paper, borderRadius: 16, maxWidth: 360, width: "100%",
-            padding: 24, boxShadow: "0 10px 30px rgba(0,0,0,.2)",
-          }}>
-            <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 16, fontWeight: 700, color: T.ink, marginBottom: 10 }}>
-              {BRANCH_LABELS[crossBranchPrompt.targetBranch]} дэлгүүр рүү шилжих үү?
-            </div>
-            <div style={{ fontFamily: "'Ubuntu', sans-serif", fontSize: 14, color: T.inkSoft, marginBottom: 20 }}>
-              Энэ бараа зөвхөн {BRANCH_LABELS[crossBranchPrompt.targetBranch]} дэлгүүрт байдаг тул харахын тулд тухайн дэлгүүр рүү шилжих шаардлагатай.
-            </div>
-            <div style={{ display: "flex", gap: 10 }}>
-              <button onClick={() => setCrossBranchPrompt(null)} style={{
-                flex: 1, padding: "12px 16px", borderRadius: 999, cursor: "pointer",
-                border: `1.5px solid ${T.line}`, background: "transparent", color: T.ink,
-                fontFamily: "'Ubuntu', sans-serif", fontWeight: 600, fontSize: 14,
-              }}>Болих</button>
-              <button onClick={() => { onOpenInBranch(crossBranchPrompt.product, crossBranchPrompt.targetBranch); setCrossBranchPrompt(null); }} style={{
-                flex: 1, padding: "12px 16px", borderRadius: 999, cursor: "pointer",
-                border: "none", background: T.cherry, color: "#fff",
-                fontFamily: "'Ubuntu', sans-serif", fontWeight: 600, fontSize: 14,
-              }}>Тийм, шилжих</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CrossBranchPrompt prompt={crossBranchPrompt} onCancel={() => setCrossBranchPrompt(null)}
+        onConfirm={(p, targetBranch) => { onOpenInBranch(p, targetBranch); setCrossBranchPrompt(null); }} />
 
       {lidPromptOpen && (
         <div onClick={() => setLidPromptOpen(false)} style={{
