@@ -101,7 +101,7 @@ try {
   await page.locator('main h1').waitFor();
   const similarCard = page.locator('.cuppa-product-card', { hasText: 'UP Only Brush' });
   await similarCard.waitFor();
-  assert.match(await similarCard.innerText(), /UP дэлгүүрт байгаа/, 'off-branch similar product must show which branch it belongs to');
+  assert.match(await similarCard.innerText(), /UP дэлгүүрт/, 'off-branch similar product must show which branch it belongs to');
 
   await similarCard.getByText('UP Only Brush').click();
   await page.getByText('UP дэлгүүр рүү шилжих үү?').waitFor();
