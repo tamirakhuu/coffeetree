@@ -1,3 +1,7 @@
 # QPay calls this function without a Supabase key. Safe: it only marks paid after asking QPay itself.
 [functions.qpay-check-payment]
 verify_jwt = false
+
+# Гадны POS систем манай Supabase түлхүүргүйгээр дуудна; өөрийн STOCK_SYNC_API_KEY-ээр нэвтрэлтээ шалгана.
+[functions.stock-sync]
+verify_jwt = false

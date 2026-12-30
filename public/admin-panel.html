@@ -1268,6 +1268,7 @@ function productFormHtml(p) {
       <div class="fg"><label for="pf-extra-branch">Мөн харуулах дэлгүүр</label><select id="pf-extra-branch"><option value="">Нэмэлтээр харуулахгүй</option>${[['cuppa', 'CUPPA'], ['up', 'UP'], ['yarmag', 'Яармаг']].map(([key, label]) => `<option value="${key}" ${(p.extra_branches || [])[0] === key ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
       <div class="fg"><label><input type="checkbox" id="pf-branch-exclusive" ${p.branch_exclusive ? 'checked' : ''}> Зөвхөн сонгосон дэлгүүрт харуулах (эх ангиллаас нь нуух)</label></div>
       <div class="fg"><label>Гарал үүсэл</label><input id="pf-origin" value="${p.origin||''}"></div>
+      <div class="fg"><label for="pf-pos-sku">Кассын SKU код (нөөц sync-д ашиглана)</label><input id="pf-pos-sku" value="${escapeHtml(p.pos_sku || '')}" placeholder="Жишээ: 10023"></div>
       <div class="fg"><label for="pf-size">Хэмжээ</label><input id="pf-size" placeholder="Жишээ: 250 г, 750 мл, 20 × 30 см" value="${escapeHtml(p.size || '')}"></div>
       <div class="fg"><label for="pf-shelf-life">Хадгалах хугацаа</label><input id="pf-shelf-life" placeholder="Жишээ: 12 сар, задалснаас хойш ... хоног" value="${escapeHtml(p.shelf_life || '')}"></div>
       <div class="fg"><label>Шошго</label><select id="pf-tag" onchange="toggleDiscountEndField()"><option value="" ${!p.tag?'selected':''}>Байхгүй</option><option value="шинэ" ${p.tag==='шинэ'?'selected':''}>шинэ</option><option value="бестселлэр" ${p.tag==='бестселлэр'?'selected':''}>бестселлэр</option><option value="хямдралтай" ${p.tag==='хямдралтай'?'selected':''}>хямдралтай</option></select></div>
@@ -1647,6 +1648,7 @@ async function saveProduct(id) {
       extra_branches: document.getElementById('pf-extra-branch').value ? [document.getElementById('pf-extra-branch').value] : [],
       branch_exclusive: document.getElementById('pf-branch-exclusive').checked,
       origin: document.getElementById('pf-origin').value.trim(),
+      pos_sku: document.getElementById('pf-pos-sku').value.trim() || null,
       size: document.getElementById('pf-size').value.trim() || null,
       shelf_life: document.getElementById('pf-shelf-life').value.trim() || null,
       tag: document.getElementById('pf-tag').value || null,

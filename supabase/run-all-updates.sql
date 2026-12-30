@@ -85,6 +85,11 @@ alter table products add constraint products_extra_branches_check check (extra_b
 -- true үед барааг зөвхөн extra_branches-д заасан дэлгүүрт харуулж, category-с гарган тооцсон "байгалийн" дэлгүүрээс нь нуана
 alter table products add column if not exists branch_exclusive boolean not null default false;
 
+-- Гадны POS/кассын системтэй stock-sync хийхэд ашиглах бараа тус бүрийн өвөрмөц код
+alter table products add column if not exists pos_sku text;
+alter table products drop constraint if exists products_pos_sku_key;
+alter table products add constraint products_pos_sku_key unique (pos_sku);
+
 alter table orders add column if not exists delivery_method text default 'pickup';
 alter table orders add column if not exists delivery_fee numeric default 0;
 alter table orders add column if not exists branch text not null default 'cuppa';
