@@ -44,6 +44,7 @@ export function shapeProduct(r) {
     lidOptions: r.lid_options || null,
     extraCategoryId: r.extra_category_id || null, extraSub: r.extra_subcategory || '',
     extraBranches: r.extra_branches || [],
+    branchExclusive: !!r.branch_exclusive,
     createdAt: r.created_at || null,
     discountEndsAt: r.discount_ends_at || null,
     unit: { label: r.unit_label, price: r.unit_price, originalPrice: r.unit_original_price, stock: r.web_unit_stock },

@@ -1266,6 +1266,7 @@ function productFormHtml(p) {
       <div class="fg"><label for="pf-extra-category">Өөр ангилалд мөн харуулах</label><select id="pf-extra-category" onchange="document.getElementById('pf-extra-sub').value='';document.getElementById('extra-sub-dl').innerHTML=subOptionsDatalist(this.value)"><option value="">Нэмэлт ангилалгүй</option>${categoryOptions(p.extra_category_id)}</select></div>
       <div class="fg"><label for="pf-extra-sub">Нэмэлт ангиллын төрөл</label><input id="pf-extra-sub" list="extra-sub-dl" value="${escapeHtml(p.extra_subcategory || '')}" placeholder="Жишээ: Цайны хэрэгсэл"><datalist id="extra-sub-dl">${subOptionsDatalist(p.extra_category_id)}</datalist></div>
       <div class="fg"><label for="pf-extra-branch">Мөн харуулах дэлгүүр</label><select id="pf-extra-branch"><option value="">Нэмэлтээр харуулахгүй</option>${[['cuppa', 'CUPPA'], ['up', 'UP'], ['yarmag', 'Яармаг']].map(([key, label]) => `<option value="${key}" ${(p.extra_branches || [])[0] === key ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
+      <div class="fg"><label><input type="checkbox" id="pf-branch-exclusive" ${p.branch_exclusive ? 'checked' : ''}> Зөвхөн сонгосон дэлгүүрт харуулах (эх ангиллаас нь нуух)</label></div>
       <div class="fg"><label>Гарал үүсэл</label><input id="pf-origin" value="${p.origin||''}"></div>
       <div class="fg"><label for="pf-size">Хэмжээ</label><input id="pf-size" placeholder="Жишээ: 250 г, 750 мл, 20 × 30 см" value="${escapeHtml(p.size || '')}"></div>
       <div class="fg"><label for="pf-shelf-life">Хадгалах хугацаа</label><input id="pf-shelf-life" placeholder="Жишээ: 12 сар, задалснаас хойш ... хоног" value="${escapeHtml(p.shelf_life || '')}"></div>
@@ -1644,6 +1645,7 @@ async function saveProduct(id) {
       extra_category_id: Number(document.getElementById('pf-extra-category').value) || null,
       extra_subcategory: document.getElementById('pf-extra-category').value ? document.getElementById('pf-extra-sub').value.trim() || null : null,
       extra_branches: document.getElementById('pf-extra-branch').value ? [document.getElementById('pf-extra-branch').value] : [],
+      branch_exclusive: document.getElementById('pf-branch-exclusive').checked,
       origin: document.getElementById('pf-origin').value.trim(),
       size: document.getElementById('pf-size').value.trim() || null,
       shelf_life: document.getElementById('pf-shelf-life').value.trim() || null,

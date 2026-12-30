@@ -19,6 +19,7 @@ function naturallyInBranch(product, branch) {
 
 export function productInBranch(product, branch) {
   if ((product.extraBranches || []).includes(branch)) return true;
+  if (product.branchExclusive) return false;
   return naturallyInBranch(product, branch);
 }
 
@@ -29,7 +30,7 @@ export const homeBranchOf = (product) => ["cuppa", "up", "yarmag"].find((b) => p
 // (category/brand overflow) product does that, or a product explicitly given this as its extraCategoryId.
 export function categoryVisibleInBranch(categoryId, branch, products) {
   return categoryInBranch(categoryId, branch)
-    || products.some((p) => p.categoryId === categoryId && naturallyInBranch(p, branch))
+    || products.some((p) => p.categoryId === categoryId && naturallyInBranch(p, branch) && !p.branchExclusive)
     || products.some((p) => p.extraCategoryId === categoryId && productInBranch(p, branch));
 }
 
